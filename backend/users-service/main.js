@@ -3,6 +3,8 @@ const dotenv = require("dotenv");
 
 dotenv.config();
 
+const sequelize = require("./config/db");
+
 const app = express();
 
 app.use(express.json());
@@ -16,6 +18,20 @@ app.get("/health", (req, res) => {
     });
 });
 
-app.listen(PORT, () => {
-    console.log(`Users Service running on port ${PORT}`);
-});
+async function startServer() {
+    try {
+        await sequelize.authenticate();
+
+        console.log("MySQL connected successfully");
+
+        app.listen(PORT, () => {
+            console.log(`Users Service running on port ${PORT}`);
+        });
+
+    } catch (error) {
+        console.error("Database connection error:", error.message);
+        process.exit(1);
+    }
+}
+
+startServer();
