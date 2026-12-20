@@ -1,0 +1,293 @@
+{
+    "openapi": "3.0.3",
+    "info": {
+        "title": "Tá no Tacho - Users Service",
+        "version": "1.0.0",
+        "description": "API de utilizadores, autenticação e gestão de perfil."
+    },
+    "servers": [
+        {
+            "url": "http://127.0.0.1:3001",
+            "description": "Servidor local"
+        }
+    ],
+    "tags": [
+        { "name": "Health" },
+        { "name": "Authentication" },
+        { "name": "Users" }
+    ],
+    "components": {
+        "securitySchemes": {
+            "bearerAuth": {
+                "type": "http",
+                "scheme": "bearer",
+                "bearerFormat": "JWT"
+            }
+        },
+        "schemas": {
+            "Register": {
+                "type": "object",
+                "required": ["name", "email", "password"],
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "example": "Utilizador Swagger"
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "example": "swagger@example.com"
+                    },
+                    "password": {
+                        "type": "string",
+                        "minLength": 15,
+                        "example": "TesteReceitas2026!"
+                    }
+                }
+            },
+            "Login": {
+                "type": "object",
+                "required": ["email", "password"],
+                "properties": {
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "example": "swagger@example.com"
+                    },
+                    "password": {
+                        "type": "string",
+                        "example": "TesteReceitas2026!"
+                    }
+                }
+            },
+            "UpdateProfile": {
+                "type": "object",
+                "minProperties": 1,
+                "additionalProperties": false,
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "example": "Silvia"
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email"
+                    },
+                    "preferences": {
+                        "type": "array",
+                        "nullable": true,
+                        "items": { "type": "string" },
+                        "example": ["Receitas rápidas"]
+                    },
+                    "restrictions": {
+                        "type": "array",
+                        "nullable": true,
+                        "items": { "type": "string" },
+                        "example": ["Lactose"]
+                    }
+                }
+            },
+            "User": {
+                "type": "object",
+                "properties": {
+                    "id": { "type": "integer" },
+                    "name": { "type": "string" },
+                    "email": {
+                        "type": "string",
+                        "format": "email"
+                    }
+                }
+            },
+            "Profile": {
+                "allOf": [
+                    {
+                        "$ref": "#/components/schemas/User"
+                    },
+                    {
+                        "type": "object",
+                        "properties": {
+                            "preferences": {
+                                "type": "array",
+                                "nullable": true,
+                                "items": { "type": "string" }
+                            },
+                            "restrictions": {
+                                "type": "array",
+                                "nullable": true,
+                                "items": { "type": "string" }
+                            },
+                            "createdAt": {
+                                "type": "string",
+                                "format": "date-time"
+                            },
+                            "updatedAt": {
+                                "type": "string",
+                                "format": "date-time"
+                            }
+                        }
+                    }
+                ]
+            }
+        }
+    },
+    "paths": {
+        "/health": {
+            "get": {
+                "tags": ["Health"],
+                "summary": "Verificar o estado do serviço",
+                "responses": {
+                    "200": {
+                        "description": "Serviço disponível",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "service": "users-service",
+                                    "status": "OK"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/register": {
+            "post": {
+                "tags": ["Authentication"],
+                "summary": "Registar um utilizador",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/Register"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Utilizador registado",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": { "type": "string" },
+                                        "user": {
+                                            "$ref": "#/components/schemas/User"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": { "description": "Dados inválidos" },
+                    "409": { "description": "Email já registado" },
+                    "500": { "description": "Erro interno" }
+                }
+            }
+        },
+        "/auth/login": {
+            "post": {
+                "tags": ["Authentication"],
+                "summary": "Autenticar um utilizador",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/Login"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Autenticação bem-sucedida",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "token": { "type": "string" },
+                                        "user": {
+                                            "$ref": "#/components/schemas/User"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": { "description": "Dados inválidos" },
+                    "401": { "description": "Credenciais incorretas" },
+                    "500": { "description": "Erro interno" }
+                }
+            }
+        },
+        "/users/me": {
+            "get": {
+                "tags": ["Users"],
+                "summary": "Consultar o perfil",
+                "security": [{ "bearerAuth": [] }],
+                "responses": {
+                    "200": {
+                        "description": "Perfil do utilizador",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Profile"
+                                }
+                            }
+                        }
+                    },
+                    "401": { "description": "Não autorizado" },
+                    "404": { "description": "Utilizador não encontrado" },
+                    "500": { "description": "Erro interno" }
+                }
+            },
+            "patch": {
+                "tags": ["Users"],
+                "summary": "Atualizar o perfil",
+                "security": [{ "bearerAuth": [] }],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateProfile"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Perfil atualizado",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Profile"
+                                }
+                            }
+                        }
+                    },
+                    "400": { "description": "Dados inválidos" },
+                    "401": { "description": "Não autorizado" },
+                    "404": { "description": "Utilizador não encontrado" },
+                    "409": { "description": "Email já registado" },
+                    "500": { "description": "Erro interno" }
+                }
+            },
+            "delete": {
+                "tags": ["Users"],
+                "summary": "Eliminar o perfil",
+                "security": [{ "bearerAuth": [] }],
+                "responses": {
+                    "204": { "description": "Utilizador eliminado" },
+                    "401": { "description": "Não autorizado" },
+                    "404": { "description": "Utilizador não encontrado" },
+                    "500": { "description": "Erro interno" }
+                }
+            }
+        }
+    }
+}
