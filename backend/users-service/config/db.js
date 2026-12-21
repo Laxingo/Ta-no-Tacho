@@ -1,3 +1,4 @@
+const fs = require("node:fs");
 const { Sequelize } = require("sequelize");
 
 const sequelize = new Sequelize(
@@ -8,6 +9,14 @@ const sequelize = new Sequelize(
         host: process.env.DB_HOST,
         port: process.env.DB_PORT,
         dialect: "mysql",
+        dialectOptions: process.env.DB_SSL_CA
+        ? {
+            ssl: {
+            ca: fs.readFileSync(process.env.DB_SSL_CA),
+            rejectUnauthorized: true,
+            verifyIdentity: false
+                  }
+            } : {},
         logging: false
     }
 );

@@ -1,0 +1,50 @@
+name: ta-no-tacho
+
+services:
+  users-service:
+    build: ./users-service
+    image: ta-no-tacho/users-service:1
+
+    volumes:
+      - ./users-db-ca.pem:/run/certs/users-db-ca.pem:ro
+
+    ports:
+      - "127.0.0.1:3001:3001"
+
+    environment:
+      DB_SSL_CA: /run/certs/users-db-ca.pem
+      PORT: "3001"
+      DB_HOST: users-db
+      DB_PORT: "3306"
+      DB_NAME: ${USERS_DB_NAME}
+      DB_USER: ${USERS_DB_USER}
+      DB_PASSWORD: ${USERS_DB_PASSWORD:?define_password}
+      JWT_SECRET: ${JWT_SECRET:?define_secret}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN}
+      LOG_LEVEL: ${LOG_LEVEL}
+
+    depends_on:
+      users-db:
+        condition: service_healthy
+
+  users-db:
+    image: mysql:8.4
+
+    environment:
+      MYSQL_ROOT_PASSWORD: ${USERS_DB_ROOT_PASSWORD:?define_root_password}
+      MYSQL_DATABASE: ${USERS_DB_NAME}
+      MYSQL_USER: ${USERS_DB_USER}
+      MYSQL_PASSWORD: ${USERS_DB_PASSWORD:?define_password}
+
+    volumes:
+      - users-db-data:/var/lib/mysql
+
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+volumes:
+  users-db-data:
