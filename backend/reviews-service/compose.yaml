@@ -1,0 +1,3 @@
+# TODO: configurar o container reviews-service e a base de dados MySQL dedicada, incluindo variáveis, health check e volume persistente.
+name: ta-no-tacho-reviews
+services: {}

@@ -1,0 +1,20 @@
+{
+  "name": "reviews-service",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TODO: documentar as dependências, scripts e configuração do serviço de avaliações e comentários.",
+  "type": "commonjs",
+  "main": "main.js",
+  "scripts": {
+    "start": "node main.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "mysql2": "^3.27.0",
+    "sequelize": "^6.37.8",
+    "swagger-ui-express": "^5.0.1"
+  }
+}

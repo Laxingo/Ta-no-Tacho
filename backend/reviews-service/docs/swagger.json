@@ -1,0 +1,18 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Reviews Service",
+    "version": "1.0.0",
+    "description": "TODO: documentar os contratos para avaliações e comentários associados a receitas, histórico por receita, autenticação JWT e cálculo da média de classificação."
+  },
+  "paths": {},
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  }
+}
