@@ -1,0 +1,331 @@
+{
+    "openapi": "3.0.3",
+    "info": {
+        "title": "Recipes Service",
+        "version": "1.0.0"
+    },
+    "paths": {
+        "/recipes": {
+            "get": {
+                "summary": "Pesquisar receitas",
+                "parameters": [
+                    {
+                        "name": "ingredient",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "maxPrepTime",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "restriction",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Lista de receitas"
+                    },
+                    "400": {
+                        "description": "Filtros inválidos"
+                    }
+                }
+            },
+            "post": {
+                "summary": "Criar uma receita",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RecipeInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Criada"
+                    },
+                    "400": {
+                        "description": "Dados inválidos"
+                    },
+                    "401": {
+                        "description": "Não autenticado"
+                    }
+                }
+            }
+        },
+        "/recipes/{id}": {
+            "parameters": [
+                {
+                    "name": "id",
+                    "in": "path",
+                    "required": true,
+                    "schema": {
+                        "type": "integer"
+                    }
+                }
+            ],
+            "get": {
+                "summary": "Consultar receita",
+                "responses": {
+                    "200": {
+                        "description": "Receita"
+                    },
+                    "404": {
+                        "description": "Não encontrada"
+                    }
+                }
+            },
+            "patch": {
+                "summary": "Atualizar receita",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "title": {
+                                        "type": "string"
+                                    },
+                                    "description": {
+                                        "type": "string"
+                                    },
+                                    "ingredients": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "required": ["name", "quantity", "unit"],
+                                            "properties": {
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "quantity": {
+                                                    "type": "number",
+                                                    "minimum": 0,
+                                                    "exclusiveMinimum": true
+                                                },
+                                                "unit": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "steps": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "prepTime": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                    },
+                                    "servings": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                    },
+                                    "categories": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "restrictions": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "imageUrl": {
+                                        "maxLength": 180000,
+                                        "type": "string",
+                                        "nullable": true,
+                                        "description": "URL HTTP/HTTPS ou JPEG comprimido (data URI). null remove a fotografia."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Atualizada"
+                    },
+                    "400": {
+                        "description": "Dados inválidos"
+                    },
+                    "401": {
+                        "description": "Não autenticado"
+                    },
+                    "403": {
+                        "description": "Não é o autor"
+                    },
+                    "404": {
+                        "description": "Não encontrada"
+                    }
+                }
+            },
+            "delete": {
+                "summary": "Eliminar receita",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Eliminada"
+                    },
+                    "401": {
+                        "description": "Não autenticado"
+                    },
+                    "403": {
+                        "description": "Não é o autor"
+                    },
+                    "404": {
+                        "description": "Não encontrada"
+                    }
+                }
+            }
+        },
+        "/graphql": {
+            "post": {
+                "summary": "Consultar catálogo via GraphQL",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": ["query"],
+                                "properties": {
+                                    "query": {
+                                        "type": "string"
+                                    },
+                                    "variables": {
+                                        "type": "object"
+                                    },
+                                    "operationName": {
+                                        "type": "string"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Resultado GraphQL"
+                    },
+                    "400": {
+                        "description": "Consulta inválida"
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "securitySchemes": {
+            "bearerAuth": {
+                "type": "http",
+                "scheme": "bearer",
+                "bearerFormat": "JWT"
+            }
+        },
+        "schemas": {
+            "RecipeInput": {
+                "type": "object",
+                "required": [
+                    "title",
+                    "description",
+                    "ingredients",
+                    "steps",
+                    "prepTime",
+                    "servings"
+                ],
+                "properties": {
+                    "title": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": "string"
+                    },
+                    "ingredients": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "required": ["name", "quantity", "unit"],
+                            "properties": {
+                                "name": {
+                                    "type": "string"
+                                },
+                                "quantity": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "exclusiveMinimum": true
+                                },
+                                "unit": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "steps": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "prepTime": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "servings": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "categories": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "restrictions": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "imageUrl": {
+                        "maxLength": 180000,
+                        "type": "string",
+                        "nullable": true,
+                        "description": "URL HTTP/HTTPS ou JPEG comprimido (data URI). null remove a fotografia."
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,35 @@
+name: ta-no-tacho-recipes
+services:
+  recipes-service:
+    build: .
+    image: ta-no-tacho/recipes-service:1
+    ports:
+      - "127.0.0.1:3002:3002"
+    environment:
+      PORT: "3002"
+      DB_HOST: recipes-db
+      DB_PORT: "3306"
+      DB_NAME: ${DB_NAME:-ta_no_tacho_recipes}
+      DB_USER: ${DB_USER:-tacho_recipes}
+      DB_PASSWORD: ${DB_PASSWORD:?define_password}
+      JWT_SECRET: ${JWT_SECRET:?define_secret}
+    depends_on:
+      recipes-db:
+        condition: service_healthy
+  recipes-db:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?define_root_password}
+      MYSQL_DATABASE: ${DB_NAME:-ta_no_tacho_recipes}
+      MYSQL_USER: ${DB_USER:-tacho_recipes}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?define_password}
+    volumes:
+      - recipes-db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+volumes:
+  recipes-db-data:
