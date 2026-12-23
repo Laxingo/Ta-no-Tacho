@@ -1,2 +1,13 @@
-// TODO: definir rotas REST para criar, editar e eliminar avaliações autenticadas, e consultar histórico e classificação média por receita.
-// TODO: proteger as operações de escrita com authMiddleware e encaminhar os pedidos para reviewController.
+const express = require("express");
+const authMiddleware = require("../middlewares/authMiddleware");
+const reviewController = require("../controllers/reviewController");
+
+const router = express.Router();
+
+router.get("/", reviewController.list);
+router.get("/:id", reviewController.getById);
+router.post("/", authMiddleware, reviewController.create);
+router.put("/:id", authMiddleware, reviewController.update);
+router.delete("/:id", authMiddleware, reviewController.remove);
+
+module.exports = router;
