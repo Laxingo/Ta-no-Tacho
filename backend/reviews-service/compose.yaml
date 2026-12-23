@@ -1,3 +1,41 @@
-# TODO: configurar o container reviews-service e a base de dados MySQL dedicada, incluindo variáveis, health check e volume persistente.
 name: ta-no-tacho-reviews
-services: {}
+services:
+  reviews-service:
+    build: .
+    image: ta-no-tacho/reviews-service:1
+    ports:
+      - "127.0.0.1:3003:3003"
+    environment:
+      PORT: "3003"
+      DB_HOST: reviews-db
+      DB_PORT: "3306"
+      DB_NAME: ${DB_NAME:-ta_no_tacho_reviews}
+      DB_USER: ${DB_USER:-tacho_reviews}
+      DB_PASSWORD: ${DB_PASSWORD:?define_password}
+      JWT_SECRET: ${JWT_SECRET:?define_secret}
+      # Apenas para este ambiente local de desenvolvimento sem TLS.
+      DB_ALLOW_PUBLIC_KEY_RETRIEVAL: "true"
+    depends_on:
+      reviews-db:
+        condition: service_healthy
+
+  reviews-db:
+    image: mysql:8.4
+    ports:
+      - "127.0.0.1:3309:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?define_root_password}
+      MYSQL_DATABASE: ${DB_NAME:-ta_no_tacho_reviews}
+      MYSQL_USER: ${DB_USER:-tacho_reviews}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?define_password}
+    volumes:
+      - reviews-db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+volumes:
+  reviews-db-data:

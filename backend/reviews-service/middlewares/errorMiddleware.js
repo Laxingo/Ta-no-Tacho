@@ -1,0 +1,23 @@
+module.exports = function errorMiddleware(error, req, res, next) {
+    if (res.headersSent) return next(error);
+
+    if (error.name === "SequelizeUniqueConstraintError") {
+        return res.status(409).json({
+            message: "Já existe uma avaliação deste utilizador para esta receita."
+        });
+    }
+    if (error.name === "SequelizeValidationError") {
+        return res.status(400).json({ message: "Dados inválidos." });
+    }
+
+    const status =
+        Number.isInteger(error.status) && error.status >= 400 && error.status < 500
+            ? error.status
+            : 500;
+
+    if (status === 500) console.error(error.name);
+
+    return res
+        .status(status)
+        .json({ message: status === 500 ? "Erro interno." : error.message });
+};

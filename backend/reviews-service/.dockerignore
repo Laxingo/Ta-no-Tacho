@@ -1,0 +1,5 @@
+# Evitar incluir segredos, dependências locais e metadados Git na imagem.
+.env
+node_modules
+.git
+npm-debug.log
