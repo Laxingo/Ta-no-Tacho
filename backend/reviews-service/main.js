@@ -1,7 +1,6 @@
 require("dotenv").config();
 const express = require("express");
 const swaggerUi = require("swagger-ui-express");
-const swaggerUi = require("swagger-ui-express");
 const sequelize = require("./config/db");
 require("./models/review");
 const reviewRoutes = require("./routes/reviewRoutes");
@@ -24,7 +23,7 @@ app.get("/health", async (req, res) => {
     }
 });
 
-app.use(reviewRoutes);
+app.use("/reviews", reviewRoutes);
 app.use((req, res) => res.status(404).json({ message: "Rota não encontrada." }));
 app.use(errorMiddleware);
 

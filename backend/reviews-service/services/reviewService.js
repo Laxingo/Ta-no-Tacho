@@ -42,7 +42,16 @@ function parseComment(value) {
 }
 
 function ensurePlainObject(body) {
-    return body && typeof body === "object" && !Array.isArray(body) ? body : {};
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+        throw createHttpError(400, "O corpo do pedido deve ser um objeto JSON.");
+    }
+    return body;
+}
+
+function rejectUnknownFields(data, allowedFields) {
+    if (Object.keys(data).some((field) => !allowedFields.includes(field))) {
+        throw createHttpError(400, "O pedido contém campos não permitidos.");
+    }
 }
 
 async function listReviews(recipeIdQuery) {
@@ -75,6 +84,7 @@ async function getReviewById(rawId) {
 
 async function createReview(userId, body) {
     const data = ensurePlainObject(body);
+    rejectUnknownFields(data, ["recipeId", "rating", "comment"]);
     const recipeId = parsePositiveInt(data.recipeId, "recipeId");
     const rating = parseRating(data.rating);
     const comment = parseComment(data.comment);
@@ -85,6 +95,7 @@ async function createReview(userId, body) {
 async function updateReview(rawId, userId, body) {
     const id = parsePositiveInt(rawId, "id");
     const data = ensurePlainObject(body);
+    rejectUnknownFields(data, ["rating", "comment"]);
 
     const hasRating = Object.hasOwn(data, "rating");
     const hasComment = Object.hasOwn(data, "comment");
