@@ -4,6 +4,15 @@ Serviço de avaliações e comentários associados a receitas. A implementação
 
 Cada utilizador pode ter uma avaliação por receita. A classificação é um inteiro entre 1 e 5 estrelas; o comentário é opcional, limitado a 2000 caracteres.
 
+## API
+
+- `GET /recipes/:recipeId/reviews` — histórico de avaliações da receita.
+- `GET /recipes/:recipeId/reviews/summary` — média (arredondada a duas casas decimais) e número de avaliações.
+- `POST /recipes/:recipeId/reviews` — criar avaliação; requer JWT e aceita `rating` e `comment`.
+- `PATCH /reviews/:id` — editar classificação e/ou comentário; requer JWT e apenas o autor pode alterar.
+- `DELETE /reviews/:id` — remover avaliação; requer JWT e apenas o autor pode remover.
+- `GET /api-docs` — documentação OpenAPI interativa.
+
 ## Configuração local
 
 1. Copiar `.env.example` para `.env` e definir `DB_PASSWORD`, `DB_ROOT_PASSWORD` e `JWT_SECRET`.

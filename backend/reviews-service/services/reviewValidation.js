@@ -72,6 +72,7 @@ module.exports = {
     HttpError,
     recipeId: (value) => positiveId(value, "ID da receita"),
     reviewId: (value) => positiveId(value, "ID da avaliação"),
+    userId: (value) => positiveId(value, "ID do utilizador"),
     validateReviewInput,
     validateReviewUpdate
 };

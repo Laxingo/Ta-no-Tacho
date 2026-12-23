@@ -3,15 +3,176 @@
   "info": {
     "title": "Reviews Service",
     "version": "1.0.0",
-    "description": "TODO: documentar os contratos para avaliações e comentários associados a receitas, histórico por receita, autenticação JWT e cálculo da média de classificação."
+    "description": "Consulta o histórico e a média de avaliações por receita. A criação, edição e remoção requerem JWT; cada utilizador pode avaliar uma receita uma vez."
   },
-  "paths": {},
+  "paths": {
+    "/recipes/{recipeId}/reviews": {
+      "parameters": [
+        {
+          "name": "recipeId",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "integer", "minimum": 1 }
+        }
+      ],
+      "get": {
+        "summary": "Consultar avaliações de uma receita",
+        "responses": {
+          "200": {
+            "description": "Histórico de avaliações",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/Review" }
+                }
+              }
+            }
+          },
+          "400": { "description": "ID de receita inválido" }
+        }
+      },
+      "post": {
+        "summary": "Criar avaliação para uma receita",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ReviewInput" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Avaliação criada",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Review" }
+              }
+            }
+          },
+          "400": { "description": "Dados inválidos" },
+          "401": { "description": "Token inválido ou ausente" },
+          "409": { "description": "O utilizador já avaliou esta receita" }
+        }
+      }
+    },
+    "/recipes/{recipeId}/reviews/summary": {
+      "parameters": [
+        {
+          "name": "recipeId",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "integer", "minimum": 1 }
+        }
+      ],
+      "get": {
+        "summary": "Consultar média e número de avaliações",
+        "responses": {
+          "200": {
+            "description": "Resumo das avaliações; a média é null quando não existem avaliações",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ReviewSummary" }
+              }
+            }
+          },
+          "400": { "description": "ID de receita inválido" }
+        }
+      }
+    },
+    "/reviews/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "integer", "minimum": 1 }
+        }
+      ],
+      "patch": {
+        "summary": "Editar classificação e/ou comentário",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ReviewUpdate" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Avaliação atualizada" },
+          "400": { "description": "Dados inválidos" },
+          "401": { "description": "Token inválido ou ausente" },
+          "403": { "description": "A avaliação pertence a outro utilizador" },
+          "404": { "description": "Avaliação não encontrada" }
+        }
+      },
+      "delete": {
+        "summary": "Remover avaliação",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "204": { "description": "Avaliação removida" },
+          "401": { "description": "Token inválido ou ausente" },
+          "403": { "description": "A avaliação pertence a outro utilizador" },
+          "404": { "description": "Avaliação não encontrada" }
+        }
+      }
+    }
+  },
   "components": {
     "securitySchemes": {
       "bearerAuth": {
         "type": "http",
         "scheme": "bearer",
         "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "ReviewInput": {
+        "type": "object",
+        "required": ["rating"],
+        "additionalProperties": false,
+        "properties": {
+          "rating": { "type": "integer", "minimum": 1, "maximum": 5 },
+          "comment": { "type": "string", "maxLength": 2000, "nullable": true }
+        }
+      },
+      "ReviewUpdate": {
+        "type": "object",
+        "minProperties": 1,
+        "additionalProperties": false,
+        "properties": {
+          "rating": { "type": "integer", "minimum": 1, "maximum": 5 },
+          "comment": { "type": "string", "maxLength": 2000, "nullable": true }
+        }
+      },
+      "Review": {
+        "allOf": [
+          { "$ref": "#/components/schemas/ReviewInput" },
+          {
+            "type": "object",
+            "required": ["id", "userId", "recipeId"],
+            "properties": {
+              "id": { "type": "integer" },
+              "userId": { "type": "integer" },
+              "recipeId": { "type": "integer" },
+              "createdAt": { "type": "string", "format": "date-time" },
+              "updatedAt": { "type": "string", "format": "date-time" }
+            }
+          }
+        ]
+      },
+      "ReviewSummary": {
+        "type": "object",
+        "required": ["recipeId", "averageRating", "reviewCount"],
+        "properties": {
+          "recipeId": { "type": "integer" },
+          "averageRating": { "type": "number", "nullable": true },
+          "reviewCount": { "type": "integer", "minimum": 0 }
+        }
       }
     }
   }
