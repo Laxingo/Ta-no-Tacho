@@ -3,7 +3,6 @@ const express = require("express");
 const swaggerUi = require("swagger-ui-express");
 const sequelize = require("./config/db");
 require("./models/review");
-const reviewRoutes = require("./routes/reviewRoutes");
 const errorMiddleware = require("./middlewares/errorMiddleware");
 const openapi = require("./docs/swagger.json");
 
@@ -22,6 +21,9 @@ app.get("/health", async (req, res) => {
         return res.status(503).json({ service: "reviews-service", status: "unavailable" });
     }
 });
+
+app.use("/docs", swaggerUi.serve, swaggerUi.setup(swaggerDocument));
+app.use("/reviews", reviewRoutes);
 
 app.use(reviewRoutes);
 app.use((req, res) => res.status(404).json({ message: "Rota não encontrada." }));

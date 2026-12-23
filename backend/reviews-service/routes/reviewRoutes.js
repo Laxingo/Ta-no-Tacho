@@ -1,11 +1,13 @@
-const router = require("express").Router();
-const controller = require("../controllers/reviewController");
-const auth = require("../middlewares/authMiddleware");
+const express = require("express");
+const authMiddleware = require("../middlewares/authMiddleware");
+const reviewController = require("../controllers/reviewController");
 
-router.get("/recipes/:recipeId/reviews", controller.list);
-router.get("/recipes/:recipeId/reviews/summary", controller.summary);
-router.post("/recipes/:recipeId/reviews", auth, controller.create);
-router.patch("/reviews/:id", auth, controller.update);
-router.delete("/reviews/:id", auth, controller.remove);
+const router = express.Router();
+
+router.get("/", reviewController.list);
+router.get("/:id", reviewController.getById);
+router.post("/", authMiddleware, reviewController.create);
+router.put("/:id", authMiddleware, reviewController.update);
+router.delete("/:id", authMiddleware, reviewController.remove);
 
 module.exports = router;
