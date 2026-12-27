@@ -384,7 +384,7 @@ onMounted(() => {
           tá no tacho.
         </span>
         <span>Licenciatura em Tecnologias e Desenvolvimento Web - Serviços e Interface para a Cloud 2026/2027</span>
-        <span>Grupo 11 - Gonçalo Chaves, Sérgio Gonçalves e Sílvia Meder</span>
+        <span>Grupo 11 - Gonçalo Abreu, Gonçalo Chaves, Sérgio Gonçalves e Sílvia Meder</span>
       </div>
     </footer>
     <Transition>

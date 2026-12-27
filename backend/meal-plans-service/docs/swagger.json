@@ -1,0 +1,691 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Meal Plans Service API",
+    "version": "1.0.0",
+    "description": "API REST para gestão privada de planos de refeições e respetivas refeições planeadas por utilizador autenticado."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:3004"
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "Verificar estado de saúde do serviço",
+        "responses": {
+          "200": {
+            "description": "Serviço operacional",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["service", "status"],
+                  "properties": {
+                    "service": { "type": "string", "example": "meal-plans-service" },
+                    "status": { "type": "string", "example": "OK" }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Serviço indisponível",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["service", "status"],
+                  "properties": {
+                    "service": { "type": "string", "example": "meal-plans-service" },
+                    "status": { "type": "string", "example": "unavailable" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/meal-plans": {
+      "get": {
+        "summary": "Listar os planos de refeições do utilizador autenticado",
+        "description": "Devolve apenas os planos pertencentes ao utilizador autenticado, ordenados por startDate descendente. Os parâmetros opcionais startDate e endDate aplicam filtragem por contenção (plan.startDate >= startDate e plan.endDate <= endDate).",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "startDate",
+            "in": "query",
+            "required": false,
+            "description": "Limite inferior por contenção: inclui apenas planos com startDate >= YYYY-MM-DD",
+            "schema": { "type": "string", "format": "date", "example": "2026-05-01" }
+          },
+          {
+            "name": "endDate",
+            "in": "query",
+            "required": false,
+            "description": "Limite superior por contenção: inclui apenas planos com endDate <= YYYY-MM-DD",
+            "schema": { "type": "string", "format": "date", "example": "2026-05-31" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de planos de refeições ordenada por startDate descendente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/MealPlan" }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetros de filtro de data inválidos",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          },
+          "401": {
+            "description": "Token JWT ausente, inválido ou expirado",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Criar um novo plano de refeições",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateMealPlanRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Plano de refeições criado com sucesso",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/MealPlan" }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos (ex.: datas inválidas ou endDate < startDate)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          },
+          "401": {
+            "description": "Token JWT ausente, inválido ou expirado",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/meal-plans/{id}": {
+      "get": {
+        "summary": "Obter um plano de refeições e os seus itens ordenados",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID inteiro positivo do plano de refeições",
+            "schema": { "type": "integer", "minimum": 1 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Plano de refeições com lista de itens ordenada por data e tipo de refeição",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/MealPlanWithItems" }
+              }
+            }
+          },
+          "400": {
+            "description": "ID inválido",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          },
+          "401": {
+            "description": "Token JWT ausente, inválido ou expirado",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          },
+          "403": {
+            "description": "Acesso proibido a plano de outro utilizador",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          },
+          "404": {
+            "description": "Plano de refeições não encontrado",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Atualizar um plano de refeições",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID inteiro positivo do plano de refeições",
+            "schema": { "type": "integer", "minimum": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/UpdateMealPlanRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Plano de refeições atualizado com sucesso",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/MealPlan" }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados ou ID inválidos",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          },
+          "401": {
+            "description": "Token JWT ausente, inválido ou expirado",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          },
+          "403": {
+            "description": "Acesso proibido a plano de outro utilizador",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          },
+          "404": {
+            "description": "Plano de refeições não encontrado",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflito: o novo intervalo deixa refeições existentes fora de [startDate, endDate]",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Eliminar um plano de refeições e respetivos itens em cascata",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID inteiro positivo do plano de refeições",
+            "schema": { "type": "integer", "minimum": 1 }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Plano de refeições eliminado com sucesso"
+          },
+          "400": {
+            "description": "ID inválido",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          },
+          "401": {
+            "description": "Token JWT ausente, inválido ou expirado",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          },
+          "403": {
+            "description": "Acesso proibido a plano de outro utilizador",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          },
+          "404": {
+            "description": "Plano de refeições não encontrado",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/meal-plans/{id}/items": {
+      "post": {
+        "summary": "Adicionar uma refeição planeada ao plano",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID inteiro positivo do plano de refeições",
+            "schema": { "type": "integer", "minimum": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateMealPlanItemRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Refeição adicionada ao plano com sucesso",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/MealPlanItem" }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos (ex.: date fora do plano, mealType inválido, recipeId/servings <= 0)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          },
+          "401": {
+            "description": "Token JWT ausente, inválido ou expirado",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          },
+          "403": {
+            "description": "Acesso proibido a plano de outro utilizador",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          },
+          "404": {
+            "description": "Plano de refeições não encontrado",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflito: slot (mealPlanId, date, mealType) já ocupado",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/meal-plans/{id}/items/{itemId}": {
+      "put": {
+        "summary": "Atualizar uma refeição planeada do plano",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID inteiro positivo do plano de refeições",
+            "schema": { "type": "integer", "minimum": 1 }
+          },
+          {
+            "name": "itemId",
+            "in": "path",
+            "required": true,
+            "description": "ID inteiro positivo do item do plano",
+            "schema": { "type": "integer", "minimum": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/UpdateMealPlanItemRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Refeição planeada atualizada com sucesso",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/MealPlanItem" }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados ou IDs inválidos",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          },
+          "401": {
+            "description": "Token JWT ausente, inválido ou expirado",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          },
+          "403": {
+            "description": "Acesso proibido a plano de outro utilizador",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          },
+          "404": {
+            "description": "Plano ou item não encontrado (ou item não pertence ao plano)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflito: slot (mealPlanId, date, mealType) já ocupado",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Remover uma refeição planeada do plano",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID inteiro positivo do plano de refeições",
+            "schema": { "type": "integer", "minimum": 1 }
+          },
+          {
+            "name": "itemId",
+            "in": "path",
+            "required": true,
+            "description": "ID inteiro positivo do item do plano",
+            "schema": { "type": "integer", "minimum": 1 }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Refeição planeada removida com sucesso"
+          },
+          "400": {
+            "description": "IDs inválidos",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          },
+          "401": {
+            "description": "Token JWT ausente, inválido ou expirado",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          },
+          "403": {
+            "description": "Acesso proibido a plano de outro utilizador",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          },
+          "404": {
+            "description": "Plano ou item não encontrado (ou item não pertence ao plano)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "MealPlan": {
+        "type": "object",
+        "required": ["id", "userId", "title", "startDate", "endDate", "notes", "createdAt", "updatedAt"],
+        "properties": {
+          "id": { "type": "integer", "minimum": 1, "example": 1 },
+          "userId": { "type": "integer", "minimum": 1, "example": 1 },
+          "title": { "type": "string", "maxLength": 150, "example": "Plano Semanal" },
+          "startDate": { "type": "string", "format": "date", "example": "2026-05-04" },
+          "endDate": { "type": "string", "format": "date", "example": "2026-05-10" },
+          "notes": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 2000,
+            "example": "Foco em refeições rápidas."
+          },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "MealPlanItem": {
+        "type": "object",
+        "required": [
+          "id",
+          "mealPlanId",
+          "recipeId",
+          "date",
+          "mealType",
+          "servings",
+          "notes",
+          "createdAt",
+          "updatedAt"
+        ],
+        "properties": {
+          "id": { "type": "integer", "minimum": 1, "example": 10 },
+          "mealPlanId": { "type": "integer", "minimum": 1, "example": 1 },
+          "recipeId": { "type": "integer", "minimum": 1, "example": 42 },
+          "date": { "type": "string", "format": "date", "example": "2026-05-05" },
+          "mealType": {
+            "type": "string",
+            "enum": ["breakfast", "lunch", "dinner", "snack"],
+            "example": "lunch"
+          },
+          "servings": { "type": "integer", "minimum": 1, "default": 1, "example": 2 },
+          "notes": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 2000,
+            "example": "Preparar de véspera."
+          },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "MealPlanWithItems": {
+        "allOf": [
+          { "$ref": "#/components/schemas/MealPlan" },
+          {
+            "type": "object",
+            "required": ["items"],
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": { "$ref": "#/components/schemas/MealPlanItem" }
+              }
+            }
+          }
+        ]
+      },
+      "CreateMealPlanRequest": {
+        "type": "object",
+        "required": ["startDate", "endDate"],
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 150,
+            "default": "Plano Semanal",
+            "example": "Plano da Semana 19"
+          },
+          "startDate": { "type": "string", "format": "date", "example": "2026-05-04" },
+          "endDate": { "type": "string", "format": "date", "example": "2026-05-10" },
+          "notes": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 2000,
+            "example": "Compras na segunda-feira."
+          }
+        }
+      },
+      "UpdateMealPlanRequest": {
+        "type": "object",
+        "minProperties": 1,
+        "properties": {
+          "title": { "type": "string", "maxLength": 150, "example": "Plano Atualizado" },
+          "startDate": { "type": "string", "format": "date", "example": "2026-05-04" },
+          "endDate": { "type": "string", "format": "date", "example": "2026-05-12" },
+          "notes": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 2000,
+            "example": "Notas atualizadas."
+          }
+        }
+      },
+      "CreateMealPlanItemRequest": {
+        "type": "object",
+        "required": ["recipeId", "date", "mealType"],
+        "properties": {
+          "recipeId": { "type": "integer", "minimum": 1, "example": 42 },
+          "date": { "type": "string", "format": "date", "example": "2026-05-05" },
+          "mealType": {
+            "type": "string",
+            "enum": ["breakfast", "lunch", "dinner", "snack"],
+            "example": "lunch"
+          },
+          "servings": { "type": "integer", "minimum": 1, "default": 1, "example": 2 },
+          "notes": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 2000,
+            "example": "Acompanhar com salada."
+          }
+        }
+      },
+      "UpdateMealPlanItemRequest": {
+        "type": "object",
+        "minProperties": 1,
+        "properties": {
+          "recipeId": { "type": "integer", "minimum": 1, "example": 45 },
+          "date": { "type": "string", "format": "date", "example": "2026-05-06" },
+          "mealType": {
+            "type": "string",
+            "enum": ["breakfast", "lunch", "dinner", "snack"],
+            "example": "dinner"
+          },
+          "servings": { "type": "integer", "minimum": 1, "example": 4 },
+          "notes": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 2000,
+            "example": "Dobrar dose."
+          }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "required": ["message"],
+        "properties": {
+          "message": { "type": "string", "example": "Dados inválidos." }
+        }
+      }
+    }
+  }
+}

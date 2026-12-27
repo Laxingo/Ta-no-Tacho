@@ -1,0 +1,51 @@
+name: ta-no-tacho-meal-plans
+services:
+  meal-plans-service:
+    container_name: ta-no-tacho-meal-plans-service
+    build: .
+    image: ta-no-tacho/meal-plans-service:1
+    ports:
+      - "127.0.0.1:3004:3004"
+    environment:
+      PORT: "3004"
+      DB_HOST: meal-plans-db
+      DB_PORT: "3306"
+      DB_NAME: ${DB_NAME:-ta_no_tacho_meal_plans}
+      DB_USER: ${DB_USER:-tacho_meal_plans}
+      DB_PASSWORD: ${DB_PASSWORD:?define_password}
+      JWT_SECRET: ${JWT_SECRET:?define_secret}
+      # Apenas para este ambiente local de desenvolvimento sem TLS.
+      DB_ALLOW_PUBLIC_KEY_RETRIEVAL: "true"
+    depends_on:
+      meal-plans-db:
+        condition: service_healthy
+    networks:
+      - meal-plans-net
+
+  meal-plans-db:
+    container_name: ta-no-tacho-meal-plans-db
+    image: mysql:8.4
+    ports:
+      - "127.0.0.1:3310:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?define_root_password}
+      MYSQL_DATABASE: ${DB_NAME:-ta_no_tacho_meal_plans}
+      MYSQL_USER: ${DB_USER:-tacho_meal_plans}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?define_password}
+    volumes:
+      - meal-plans-db-data:/var/lib/mysql
+    networks:
+      - meal-plans-net
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+volumes:
+  meal-plans-db-data:
+
+networks:
+  meal-plans-net:
+    driver: bridge

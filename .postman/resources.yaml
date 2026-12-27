@@ -1,0 +1,7 @@
+# Use this workspace to collaborate
+workspace:
+  id: 3e7446ac-59c5-401d-a865-1c2d2bf39731
+
+localResources:
+  specs:
+    - ..\backend\reviews-service\docs\swagger.json
