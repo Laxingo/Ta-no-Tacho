@@ -13,6 +13,7 @@ services:
       DB_USER: ${DB_USER:-tacho_reviews}
       DB_PASSWORD: ${DB_PASSWORD:?define_password}
       JWT_SECRET: ${JWT_SECRET:?define_secret}
+      RECIPES_SERVICE_URL: http://recipes-service:3002
       # Apenas para este ambiente local de desenvolvimento sem TLS.
       DB_ALLOW_PUBLIC_KEY_RETRIEVAL: "true"
     depends_on:

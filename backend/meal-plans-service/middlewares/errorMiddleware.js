@@ -20,9 +20,10 @@ module.exports = function errorMiddleware(error, req, res, next) {
 
     const rawStatus = Number.isInteger(error.status) ? error.status : error.statusCode;
     const status =
-        Number.isInteger(rawStatus) && rawStatus >= 400 && rawStatus < 500
-            ? rawStatus
-            : 500;
+    Number.isInteger(rawStatus) &&
+    ((rawStatus >= 400 && rawStatus < 500) || rawStatus === 503)
+        ? rawStatus
+        : 500;
 
     if (status === 500) console.error(error.name);
 

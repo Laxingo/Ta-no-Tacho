@@ -10,6 +10,9 @@ const MEAL_TYPE_ORDER = {
     snack: 4
 };
 
+const RECIPES_SERVICE_URL =
+    process.env.RECIPES_SERVICE_URL || "http://localhost:3002";
+
 function createHttpError(status, message) {
     const error = new Error(message);
     error.status = status;
@@ -419,6 +422,135 @@ async function deleteMealPlanItem(rawPlanId, rawItemId, rawUserId) {
     await item.destroy();
 }
 
+async function getRecipe(recipeId) {
+    let response;
+
+    try {
+        response = await fetch(
+            `${RECIPES_SERVICE_URL}/recipes/${recipeId}`,
+            { signal: AbortSignal.timeout(5000) }
+        );
+    } catch (error) {
+        throw createHttpError(503, "Serviço de receitas indisponível.");
+    }
+
+    if (response.status === 404) {
+        throw createHttpError(404, "Receita não encontrada.");
+    }
+
+    if (!response.ok) {
+        throw createHttpError(503, "Serviço de receitas indisponível.");
+    }
+
+    const recipe = await response.json();
+
+    if (!recipe || !Number.isFinite(recipe.servings) ||
+        recipe.servings <= 0 || !Array.isArray(recipe.ingredients)) {
+        throw createHttpError(503, "Dados da receita inválidos.");
+    }
+
+    return recipe;
+}
+
+async function getShoppingList(rawPlanId, rawUserId) {
+    const plan = await getMealPlanById(rawPlanId, rawUserId);
+
+    const entries = [];
+    const recipes = new Map();
+
+    for (const item of plan.items) {
+        if (!recipes.has(item.recipeId)) {
+            recipes.set(
+                item.recipeId,
+                await getRecipe(item.recipeId)
+            );
+        }
+
+        entries.push({
+            recipe: recipes.get(item.recipeId),
+            servings: item.servings
+        });
+    }
+
+    return {
+        mealPlanId: plan.id,
+        items: generateShoppingList(entries)
+    };
+}
+
+function normalize(value) {
+    return String(value ?? "")
+        .normalize("NFD")
+        .replace(/\p{Diacritic}/gu, "")
+        .trim()
+        .toLowerCase();
+}
+
+function generateShoppingList(entries) {
+    const result = new Map();
+
+    const units = new Map([
+        ["g", ["g", 1]],
+        ["kg", ["g", 1000]],
+        ["ml", ["ml", 1]],
+        ["l", ["ml", 1000]],
+        ["un", ["un", 1]],
+        ["unidade", ["un", 1]],
+        ["unidades", ["un", 1]]
+    ]);
+
+    for (const entry of entries) {
+        for (const item of entry.recipe.ingredients) {
+
+            const normalizedUnit = normalize(item.unit);
+
+            const [unit, factor] = units.get(normalizedUnit)
+                || [normalizedUnit, 1];
+
+            const key = normalize(item.name) + "|" + unit;
+
+            const quantity =
+                (item.quantity * entry.servings
+                    / entry.recipe.servings) * factor;
+
+            if (!Number.isFinite(quantity) || quantity <= 0) {
+                throw createHttpError(503, "Quantidade de ingrediente inválida.");
+            }
+
+            if (result.has(key)) {
+                result.get(key).quantity += quantity;
+            } else {
+                result.set(key, {
+                    key,
+                    name: item.name,
+                    unit,
+                    quantity
+                });
+            }
+        }
+    }
+
+    return [...result.values()].map(item => {
+        if (item.unit === "g" && item.quantity >= 1000) {
+            return {
+                ...item,
+                quantity: item.quantity / 1000,
+                unit: "kg"
+            };
+        }
+
+        if (item.unit === "ml" && item.quantity >= 1000) {
+            return {
+                ...item,
+                quantity: item.quantity / 1000,
+                unit: "l"
+            };
+        }
+
+        return item;
+    }).sort((a, b) => a.name.localeCompare(b.name, "pt"));
+}
+
 module.exports = {
     MEAL_TYPES,
     listMealPlans,
@@ -428,5 +560,6 @@ module.exports = {
     deleteMealPlan,
     addMealPlanItem,
     updateMealPlanItem,
-    deleteMealPlanItem
+    deleteMealPlanItem,
+    getShoppingList
 };

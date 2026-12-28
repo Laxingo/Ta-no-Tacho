@@ -1,4 +1,6 @@
 require("dotenv").config();
+const logger = require("./config/logger");
+const requestLogger = require("./middlewares/requestLogger");
 const express = require("express");
 const { graphql } = require("graphql");
 const swagger = require("swagger-ui-express");
@@ -9,6 +11,7 @@ const { schema, rootValue } = require("./graphql/schema");
 const openapi = require("./docs/swagger.json");
 
 const app = express();
+app.use(requestLogger);
 app.use(express.json({ limit: "1mb" }));
 app.use("/recipes", routes);
 app.use("/api-docs", swagger.serve, swagger.setup(openapi));
@@ -16,8 +19,10 @@ app.get("/openapi.json", (req, res) => res.json(openapi));
 app.get("/health", async (req, res) => {
     try {
         await sequelize.authenticate();
+        logger.info({ service: "recipes-service", status: "OK" });
         res.json({ service: "recipes-service", status: "OK" });
-    } catch {
+    } catch (error) {
+        logger.error({ service: "recipes-service", status: "unavailable" });
         res.status(503).json({ service: "recipes-service", status: "unavailable" });
     }
 });

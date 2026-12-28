@@ -16,8 +16,11 @@ services:
       JWT_SECRET: ${JWT_SECRET:?define_secret}
       # Apenas para este ambiente local de desenvolvimento sem TLS.
       DB_ALLOW_PUBLIC_KEY_RETRIEVAL: "true"
+      RECIPES_SERVICE_URL: ${RECIPES_SERVICE_URL:-http://recipes-service:3002}
     depends_on:
       meal-plans-db:
+        condition: service_healthy
+      recipes-service:
         condition: service_healthy
     networks:
       - meal-plans-net

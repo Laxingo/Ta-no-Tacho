@@ -15,5 +15,6 @@ router.delete("/:id", mealPlanController.remove);
 router.post("/:id/items", mealPlanController.addItem);
 router.put("/:id/items/:itemId", mealPlanController.updateItem);
 router.delete("/:id/items/:itemId", mealPlanController.removeItem);
+router.get("/:id/shopping-list", mealPlanController.getShoppingList);
 
 module.exports = router;

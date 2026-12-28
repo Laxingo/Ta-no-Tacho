@@ -68,11 +68,23 @@ function validateReviewUpdate(input) {
     return changes;
 }
 
+function validateReviewCreate(input) {
+    validateObject(input);
+
+    const { recipeId, ...data } = input;
+
+    return {
+        recipeId: positiveId(recipeId, "ID da receita"),
+        ...validateReviewInput(data)
+    };
+}
+
 module.exports = {
     HttpError,
     recipeId: (value) => positiveId(value, "ID da receita"),
     reviewId: (value) => positiveId(value, "ID da avaliação"),
     userId: (value) => positiveId(value, "ID do utilizador"),
     validateReviewInput,
-    validateReviewUpdate
+    validateReviewUpdate,
+    validateReviewCreate
 };

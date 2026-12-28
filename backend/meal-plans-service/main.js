@@ -15,11 +15,17 @@ app.use(express.json({ limit: "1mb" }));
 app.get("/health", async (req, res) => {
     try {
         await sequelize.authenticate();
-        return res.json({ service: "meal-plans-service", status: "OK" });
-    } catch {
-        return res
-            .status(503)
-            .json({ service: "meal-plans-service", status: "unavailable" });
+
+        return res.status(200).json({
+            service: "meal-plans-service",
+            status: "OK"
+        });
+
+    } catch (error) {
+        return res.status(503).json({
+            service: "meal-plans-service",
+            status: "unavailable"
+        });
     }
 });
 

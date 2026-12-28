@@ -96,6 +96,20 @@ async function removeItem(req, res, next) {
     }
 }
 
+async function getShoppingList(req, res, next) {
+    try {
+        const shoppingList = await mealPlanService.getShoppingList(
+            req.params.id,
+            resolveUserId(req)
+        );
+
+        return res.status(200).json(shoppingList);
+
+    } catch (error) {
+        return next(error);
+    }
+}
+
 module.exports = {
     list,
     getById,
@@ -104,5 +118,6 @@ module.exports = {
     remove,
     addItem,
     updateItem,
-    removeItem
+    removeItem,
+    getShoppingList
 };

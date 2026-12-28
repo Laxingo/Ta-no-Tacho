@@ -11,9 +11,8 @@ module.exports = function errorMiddleware(error, req, res, next) {
     }
 
     const status =
-        Number.isInteger(error.status) && error.status >= 400 && error.status < 500
-            ? error.status
-            : 500;
+        Number.isInteger(error.status) &&
+        ((error.status >= 400 && error.status < 500) || error.status === 503)
 
     if (status === 500) console.error(error.name);
 

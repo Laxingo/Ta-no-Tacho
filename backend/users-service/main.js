@@ -1,9 +1,10 @@
 const express = require("express");
 const dotenv = require("dotenv");
-const logger = require("./config/logger");
-const requestLogger = require("./middlewares/requestLogger");
 
 dotenv.config();
+
+const logger = require("./config/logger");
+const requestLogger = require("./middlewares/requestLogger");
 
 const sequelize = require("./config/db");
 require("./models/user");
@@ -17,21 +18,31 @@ const app = express();
 const PORT = process.env.PORT || 3001;
 
 app.use(express.json());
+app.use(requestLogger);
 app.use("/auth", authRoutes);
 app.use("/users", userRoutes);
 app.use("/api-docs",swaggerUi.serve,swaggerUi.setup(swaggerDocument));
 app.use(requestLogger);
-app.use(express.json());
 
 app.get("/openapi.json", (req, res) => {
     res.json(swaggerDocument);
 });
 
-app.get("/health", (req, res) => {
-    res.status(200).json({
-        service: "users-service",
-        status: "OK"
-    });
+app.get("/health", async (req, res) => {
+    try {
+        await sequelize.authenticate();
+
+        return res.status(200).json({
+            service: "users-service",
+            status: "OK"
+        });
+
+    } catch (error) {
+        return res.status(503).json({
+            service: "users-service",
+            status: "unavailable"
+        });
+    }
 });
 
 async function startServer() {
