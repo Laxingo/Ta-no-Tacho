@@ -1,8 +1,8 @@
 require("dotenv").config();
 const express = require("express");
 const swaggerUi = require("swagger-ui-express");
-const sequelize = require("./config/db");
-require("./models/review");
+const db = require("./config/db");
+const Review = require("./models/review");
 const reviewRoutes = require("./routes/reviewRoutes");
 const errorMiddleware = require("./middlewares/errorMiddleware");
 const openapi = require("./docs/swagger.json");
@@ -16,7 +16,7 @@ app.get("/openapi.json", (req, res) => res.json(openapi));
 
 app.get("/health", async (req, res) => {
     try {
-        await sequelize.authenticate();
+        await db.ping();
         return res.json({ service: "reviews-service", status: "OK" });
     } catch {
         return res.status(503).json({ service: "reviews-service", status: "unavailable" });
@@ -29,8 +29,8 @@ app.use(errorMiddleware);
 
 async function start() {
     if (!process.env.JWT_SECRET) throw new Error("JWT_SECRET não configurado.");
-    await sequelize.authenticate();
-    await sequelize.sync();
+    await db.connect();
+    await Review.ensureIndexes();
     app.listen(port, () => console.log("Reviews Service iniciado na porta " + port + "."));
 }
 

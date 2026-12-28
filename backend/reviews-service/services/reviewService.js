@@ -18,10 +18,7 @@ async function listReviews(recipeIdQuery) {
         where.recipeId = recipeId(recipeIdQuery);
     }
 
-    const items = await Review.findAll({
-        where,
-        order: [["createdAt", "DESC"]]
-    });
+    const items = await Review.findAll({ where });
 
     const count = items.length;
 
@@ -36,7 +33,7 @@ async function listReviews(recipeIdQuery) {
 
 async function getReviewById(rawId) {
     const id = reviewId(rawId);
-    const review = await Review.findByPk(id);
+    const review = await Review.findById(id);
 
     if (!review) {
         throw new HttpError(404, "Avaliação não encontrada.");
@@ -45,15 +42,15 @@ async function getReviewById(rawId) {
     return review;
 }
 
-async function verifyRecipeExists(recipeId) {
+async function verifyRecipeExists(targetRecipeId) {
     let response;
 
     try {
         response = await fetch(
-            `${RECIPES_SERVICE_URL}/recipes/${recipeId}`,
+            `${RECIPES_SERVICE_URL}/recipes/${targetRecipeId}`,
             { signal: AbortSignal.timeout(5000) }
         );
-    } catch (error) {
+    } catch {
         throw new HttpError(
             503,
             "Serviço de receitas indisponível."
@@ -87,7 +84,7 @@ async function updateReview(rawId, userId, body) {
     const id = reviewId(rawId);
     const changes = validateReviewUpdate(body);
 
-    const review = await Review.findByPk(id);
+    const review = await Review.findById(id);
 
     if (!review) {
         throw new HttpError(404, "Avaliação não encontrada.");
@@ -100,16 +97,12 @@ async function updateReview(rawId, userId, body) {
         );
     }
 
-    Object.assign(review, changes);
-
-    await review.save();
-
-    return review;
+    return Review.updateById(id, changes);
 }
 
 async function deleteReview(rawId, userId) {
     const id = reviewId(rawId);
-    const review = await Review.findByPk(id);
+    const review = await Review.findById(id);
 
     if (!review) {
         throw new HttpError(404, "Avaliação não encontrada.");
@@ -122,7 +115,7 @@ async function deleteReview(rawId, userId) {
         );
     }
 
-    await review.destroy();
+    await Review.deleteById(id);
 }
 
 module.exports = {

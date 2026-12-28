@@ -1,6 +1,6 @@
 # Tá no Tacho - Grupo 11
 
-Aplicação de receitas, avaliações, planeamento semanal e lista de compras, desenvolvida em Vue, Node.js, Express, Sequelize e MySQL. Cada microservico controla a sua base de dados.
+Aplicação de receitas, avaliações, planeamento semanal e lista de compras, desenvolvida em Vue, Node.js, Express, Sequelize/MySQL (`users-service`, `recipes-service`, `meal-plans-service`) e MongoDB (`reviews-service`). Cada microservico controla a sua base de dados.
 
 ## Arrancar com Docker Swarm
 
@@ -20,7 +20,7 @@ docker stack services tacho
 docker stack ps tacho
 ```
 
-Abrir http://localhost:8080. O gateway e o único ponto de entrada publicado. As quatro APIs e as quatro bases de dados comunicam pela rede interna do Swarm. Os contentores auxiliares -ca copiam apenas os certificados CA públicos gerados pelo MySQL para volumes dedicados e terminam; 0/1 réplicas nesses auxiliares depois de concluirem é normal. As APIs reiniciam automaticamente se a base ou o certificado ainda não estiver pronto.
+Abrir http://localhost:8080. O gateway e o único ponto de entrada publicado. As quatro APIs e as quatro bases de dados (três MySQL e uma MongoDB para avaliações) comunicam pela rede interna do Swarm. Os contentores auxiliares -ca copiam apenas os certificados CA públicos gerados pelo MySQL para volumes dedicados e terminam; 0/1 réplicas nesses auxiliares depois de concluirem é normal. As APIs reiniciam automaticamente se a base ou o certificado ainda não estiver pronto.
 
 ## Enderecos das APIs
 

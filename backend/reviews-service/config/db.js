@@ -1,26 +1,67 @@
-const fs = require("node:fs");
-const { Sequelize } = require("sequelize");
+const { MongoClient } = require("mongodb");
 
-const dialectOptions = process.env.DB_SSL_CA
-    ? {
-          ssl: {
-              ca: fs.readFileSync(process.env.DB_SSL_CA),
-              rejectUnauthorized: true
-          }
-      }
-    : process.env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL === "true"
-      ? { allowPublicKeyRetrieval: true }
-      : {};
-
-module.exports = new Sequelize(
-    process.env.DB_NAME,
-    process.env.DB_USER,
-    process.env.DB_PASSWORD,
-    {
-        host: process.env.DB_HOST,
-        port: Number(process.env.DB_PORT || 3306),
-        dialect: "mysql",
-        dialectOptions,
-        logging: false
+function buildMongoUri(env = process.env) {
+    if (env.MONGODB_URI && env.MONGODB_URI.trim()) {
+        return env.MONGODB_URI.trim();
     }
-);
+
+    const host = env.DB_HOST || "localhost";
+    const port = Number(env.DB_PORT || 27017);
+    const dbName = env.DB_NAME || "ta_no_tacho_reviews";
+    const user = env.DB_USER;
+    const password = env.DB_PASSWORD || "";
+    const authSource = env.DB_AUTH_SOURCE || "admin";
+
+    if (user && user.trim()) {
+        return (
+            `mongodb://${encodeURIComponent(user.trim())}:${encodeURIComponent(password)}` +
+            `@${host}:${port}/${encodeURIComponent(dbName)}?authSource=${encodeURIComponent(authSource)}`
+        );
+    }
+
+    return `mongodb://${host}:${port}/${encodeURIComponent(dbName)}`;
+}
+
+function buildMongoOptions(env = process.env) {
+    const options = {
+        serverSelectionTimeoutMS: Number(env.DB_TIMEOUT_MS || 5000)
+    };
+    const caFile = env.DB_TLS_CA || env.DB_SSL_CA;
+    if (caFile && caFile.trim()) {
+        options.tls = true;
+        options.tlsCAFile = caFile.trim();
+    }
+    return options;
+}
+
+let client = null;
+
+const db = {
+    buildMongoUri,
+    buildMongoOptions,
+    getClient() {
+        if (!client) {
+            client = new MongoClient(buildMongoUri(), buildMongoOptions());
+        }
+        return client;
+    },
+    getDb() {
+        const dbName = process.env.DB_NAME || "ta_no_tacho_reviews";
+        return this.getClient().db(dbName);
+    },
+    async connect() {
+        await this.getClient().connect();
+        await this.ping();
+    },
+    async ping() {
+        await this.getDb().command({ ping: 1 });
+    },
+    async close() {
+        if (client) {
+            await client.close();
+            client = null;
+        }
+    }
+};
+
+module.exports = db;

@@ -3,7 +3,7 @@
   "info": {
     "title": "Reviews Service API",
     "version": "1.0.0",
-    "description": "API REST para gestão de avaliações e comentários associados a receitas."
+    "description": "API REST para gestão de avaliações e comentários associados a receitas (persistência documental em MongoDB)."
   },
   "servers": [
     {

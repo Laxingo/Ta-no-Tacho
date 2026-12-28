@@ -1,12 +1,17 @@
 module.exports = function errorMiddleware(error, req, res, next) {
     if (res.headersSent) return next(error);
 
-    if (error.name === "SequelizeUniqueConstraintError") {
+    if (error.type === "entity.parse.failed") {
+        return res.status(400).json({ message: "JSON malformado." });
+    }
+
+    if (error.code === 11000) {
         return res.status(409).json({
             message: "Já existe uma avaliação deste utilizador para esta receita."
         });
     }
-    if (error.name === "SequelizeValidationError") {
+
+    if (error.code === 121) {
         return res.status(400).json({ message: "Dados inválidos." });
     }
 

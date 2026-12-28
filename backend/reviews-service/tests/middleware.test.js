@@ -41,7 +41,9 @@ test("auth middleware rejects missing, malformed, and invalid tokens", () => {
     for (const authorization of [
         undefined,
         "Basic token",
-        "Bearer " + jwt.sign({ id: 7 }, "wrong-secret", { expiresIn: "1h" })
+        "Bearer " + jwt.sign({ id: 7 }, "wrong-secret", { expiresIn: "1h" }),
+        "Bearer " + jwt.sign({ id: 7 }, process.env.JWT_SECRET, { algorithm: "HS256" }),
+        "Bearer " + jwt.sign({ id: 0 }, process.env.JWT_SECRET, { expiresIn: "1h" })
     ]) {
         const { result } = runAuth(authorization);
         assert.equal(result.status, 401);
@@ -49,7 +51,7 @@ test("auth middleware rejects missing, malformed, and invalid tokens", () => {
     }
 });
 
-test("error middleware returns client errors and masks internal errors", () => {
+test("error middleware maps MongoDB errors, malformed JSON, client errors and masks internal errors", () => {
     function response() {
         return {
             statusCode: 200,
@@ -66,13 +68,18 @@ test("error middleware returns client errors and masks internal errors", () => {
     }
 
     const clientResponse = response();
-    errorMiddleware(Object.assign(new Error("Não encontrado."), { status: 404 }), {}, clientResponse, () => {});
+    errorMiddleware(
+        Object.assign(new Error("Não encontrado."), { status: 404 }),
+        {},
+        clientResponse,
+        () => {}
+    );
     assert.equal(clientResponse.statusCode, 404);
     assert.deepEqual(clientResponse.body, { message: "Não encontrado." });
 
     const duplicateResponse = response();
     errorMiddleware(
-        Object.assign(new Error("duplicate key"), { name: "SequelizeUniqueConstraintError" }),
+        Object.assign(new Error("E11000 duplicate key error"), { code: 11000 }),
         {},
         duplicateResponse,
         () => {}
@@ -81,12 +88,24 @@ test("error middleware returns client errors and masks internal errors", () => {
 
     const validationResponse = response();
     errorMiddleware(
-        Object.assign(new Error("invalid rating"), { name: "SequelizeValidationError" }),
+        Object.assign(new Error("Document failed validation"), { code: 121 }),
         {},
         validationResponse,
         () => {}
     );
     assert.equal(validationResponse.statusCode, 400);
+
+    const malformedJsonResponse = response();
+    errorMiddleware(
+        Object.assign(new SyntaxError("Unexpected end of JSON"), {
+            type: "entity.parse.failed"
+        }),
+        {},
+        malformedJsonResponse,
+        () => {}
+    );
+    assert.equal(malformedJsonResponse.statusCode, 400);
+    assert.deepEqual(malformedJsonResponse.body, { message: "JSON malformado." });
 
     const originalError = console.error;
     console.error = () => {};

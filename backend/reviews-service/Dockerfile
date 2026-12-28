@@ -1,4 +1,4 @@
-# Implementar a imagem do serviço; instalar dependências e arrancar main.js na porta 3003.
+# Imagem do reviews-service (Node.js + driver MongoDB) na porta 3003.
 FROM node:22-bookworm-slim
 WORKDIR /app
 COPY package.json package-lock.json ./

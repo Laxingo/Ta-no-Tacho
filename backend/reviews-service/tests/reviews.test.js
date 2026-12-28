@@ -2,18 +2,18 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const jwt = require("jsonwebtoken");
 
-if (!process.env.JWT_SECRET) {
-    process.env.JWT_SECRET = "reviews-service-test-secret";
-}
-
+process.env.DB_NAME = "reviews_test";
+process.env.DB_USER = "test";
+process.env.DB_PASSWORD = "test";
+process.env.DB_HOST = "localhost";
+process.env.DB_PORT = "27017";
+process.env.DB_SSL_CA = "";
+process.env.DB_TLS_CA = "";
+process.env.JWT_SECRET = "reviews-service-test-secret";
 process.env.RECIPES_SERVICE_URL = "http://recipes.test";
 const app = require("../main");
-const sequelize = require("../config/db");
+const db = require("../config/db");
 const Review = require("../models/review");
-
-if (!process.env.JWT_SECRET) {
-    process.env.JWT_SECRET = "reviews-service-test-secret";
-}
 
 const tokenUser1 = jwt.sign({ id: 1 }, process.env.JWT_SECRET, {
     algorithm: "HS256",
@@ -25,10 +25,12 @@ const tokenUser2 = jwt.sign({ id: 2 }, process.env.JWT_SECRET, {
 });
 
 const originals = {
-    authenticate: sequelize.authenticate,
+    ping: db.ping,
     findAll: Review.findAll,
-    findByPk: Review.findByPk,
-    create: Review.create
+    findById: Review.findById,
+    create: Review.create,
+    updateById: Review.updateById,
+    deleteById: Review.deleteById
 };
 
 let server;
@@ -52,18 +54,22 @@ test.before(async () => {
 });
 
 test.beforeEach(() => {
-    sequelize.authenticate = async () => {};
+    db.ping = async () => {};
     Review.findAll = async () => [];
-    Review.findByPk = async () => null;
+    Review.findById = async () => null;
     Review.create = async (data) => ({ id: 1, ...data });
+    Review.updateById = async (id, changes) => ({ id, ...changes });
+    Review.deleteById = async () => true;
 });
 
 test.after(async () => {
     test.mock.restoreAll();
-    sequelize.authenticate = originals.authenticate;
+    db.ping = originals.ping;
     Review.findAll = originals.findAll;
-    Review.findByPk = originals.findByPk;
+    Review.findById = originals.findById;
     Review.create = originals.create;
+    Review.updateById = originals.updateById;
+    Review.deleteById = originals.deleteById;
 
     if (server) {
         await new Promise((resolve, reject) => {
@@ -72,8 +78,37 @@ test.after(async () => {
     }
 });
 
-test("GET /health -> 200 com status OK", async () => {
-    sequelize.authenticate = async () => {};
+test("buildMongoUri constrói URI com e sem autenticação ou respeita MONGODB_URI", () => {
+    assert.equal(
+        db.buildMongoUri({
+            MONGODB_URI: "mongodb://custom-host:27017/custom_db"
+        }),
+        "mongodb://custom-host:27017/custom_db"
+    );
+
+    assert.equal(
+        db.buildMongoUri({
+            DB_HOST: "reviews-db",
+            DB_PORT: "27017",
+            DB_NAME: "ta_no_tacho_reviews",
+            DB_USER: "tacho_reviews",
+            DB_PASSWORD: "p@ss:123"
+        }),
+        "mongodb://tacho_reviews:p%40ss%3A123@reviews-db:27017/ta_no_tacho_reviews?authSource=admin"
+    );
+
+    assert.equal(
+        db.buildMongoUri({
+            DB_HOST: "127.0.0.1",
+            DB_PORT: "27018",
+            DB_NAME: "ta_no_tacho_reviews"
+        }),
+        "mongodb://127.0.0.1:27018/ta_no_tacho_reviews"
+    );
+});
+
+test("GET /health -> 200 com status OK e 503 quando MongoDB ping falha", async () => {
+    db.ping = async () => {};
 
     const res = await fetch(`${baseUrl}/health`);
     const body = await res.json();
@@ -81,6 +116,19 @@ test("GET /health -> 200 com status OK", async () => {
     assert.equal(res.status, 200);
     assert.equal(body.status, "OK");
     assert.equal(body.service, "reviews-service");
+
+    db.ping = async () => {
+        throw new Error("MongoDB unreachable");
+    };
+
+    const failRes = await fetch(`${baseUrl}/health`);
+    const failBody = await failRes.json();
+
+    assert.equal(failRes.status, 503);
+    assert.deepEqual(failBody, {
+        service: "reviews-service",
+        status: "unavailable"
+    });
 });
 
 test("GET /reviews?recipeId=10 -> 200 com count, averageRating e items corretos", async () => {
@@ -113,7 +161,7 @@ test("GET /reviews?recipeId=abc -> 400", async () => {
 });
 
 test("GET /reviews/999 inexistente -> 404", async () => {
-    Review.findByPk = async () => null;
+    Review.findById = async () => null;
 
     const res = await fetch(`${baseUrl}/reviews/999`);
     const body = await res.json();
@@ -178,10 +226,10 @@ test("POST /reviews com rating 6 -> 400", async () => {
     assert.equal(typeof body.message, "string");
 });
 
-test("POST /reviews duplicado (SequelizeUniqueConstraintError) -> 409", async () => {
+test("POST /reviews duplicado (MongoDB duplicate key code 11000) -> 409", async () => {
     Review.create = async () => {
-        const err = new Error("Duplicate entry");
-        err.name = "SequelizeUniqueConstraintError";
+        const err = new Error("E11000 duplicate key error collection: reviews");
+        err.code = 11000;
         throw err;
     };
 
@@ -200,15 +248,12 @@ test("POST /reviews duplicado (SequelizeUniqueConstraintError) -> 409", async ()
 });
 
 test("PUT /reviews/1 por outro utilizador -> 403", async () => {
-    Review.findByPk = async (id) => ({
+    Review.findById = async (id) => ({
         id,
         userId: 1,
         recipeId: 10,
         rating: 4,
-        comment: "Original",
-        async save() {
-            return this;
-        }
+        comment: "Original"
     });
 
     const res = await fetch(`${baseUrl}/reviews/1`, {
@@ -226,28 +271,26 @@ test("PUT /reviews/1 por outro utilizador -> 403", async () => {
 });
 
 test("PUT /reviews/1 pelo autor -> 200 com campos atualizados", async () => {
-    let saveCalled = false;
-    const reviewRecord = {
-        id: 1,
+    let updatedPayload = null;
+    Review.findById = async (id) => ({
+        id,
         userId: 1,
         recipeId: 10,
         rating: 3,
-        comment: "Original",
-        async save() {
-            saveCalled = true;
-            return this;
-        },
-        toJSON() {
-            return {
-                id: this.id,
-                userId: this.userId,
-                recipeId: this.recipeId,
-                rating: this.rating,
-                comment: this.comment
-            };
-        }
+        comment: "Original"
+    });
+    Review.updateById = async (id, changes) => {
+        updatedPayload = changes;
+        return {
+            id,
+            userId: 1,
+            recipeId: 10,
+            rating: changes.rating,
+            comment: changes.comment,
+            createdAt: "2026-12-23T00:00:00.000Z",
+            updatedAt: "2026-12-23T01:00:00.000Z"
+        };
     };
-    Review.findByPk = async () => reviewRecord;
 
     const res = await fetch(`${baseUrl}/reviews/1`, {
         method: "PUT",
@@ -260,23 +303,24 @@ test("PUT /reviews/1 pelo autor -> 200 com campos atualizados", async () => {
     const body = await res.json();
 
     assert.equal(res.status, 200);
-    assert.equal(saveCalled, true);
+    assert.deepEqual(updatedPayload, { rating: 5, comment: "Atualizado!" });
     assert.equal(body.rating, 5);
     assert.equal(body.comment, "Atualizado!");
 });
 
-test("DELETE /reviews/1 pelo autor -> 204 e destroy chamado", async () => {
-    let destroyCalled = false;
-    Review.findByPk = async () => ({
-        id: 1,
+test("DELETE /reviews/1 pelo autor -> 204 e deleteById chamado", async () => {
+    let deletedId = null;
+    Review.findById = async (id) => ({
+        id,
         userId: 1,
         recipeId: 10,
         rating: 4,
-        comment: "Para apagar",
-        async destroy() {
-            destroyCalled = true;
-        }
+        comment: "Para apagar"
     });
+    Review.deleteById = async (id) => {
+        deletedId = id;
+        return true;
+    };
 
     const res = await fetch(`${baseUrl}/reviews/1`, {
         method: "DELETE",
@@ -286,5 +330,5 @@ test("DELETE /reviews/1 pelo autor -> 204 e destroy chamado", async () => {
     });
 
     assert.equal(res.status, 204);
-    assert.equal(destroyCalled, true);
+    assert.equal(deletedId, 1);
 });
