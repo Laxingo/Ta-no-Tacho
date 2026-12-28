@@ -19,10 +19,9 @@ app.get("/openapi.json", (req, res) => res.json(openapi));
 app.get("/health", async (req, res) => {
     try {
         await sequelize.authenticate();
-        logger.info({ service: "recipes-service", status: "OK" });
         res.json({ service: "recipes-service", status: "OK" });
     } catch (error) {
-        logger.error({ service: "recipes-service", status: "unavailable" });
+        if (res.locals) res.locals.error = error.name || "DatabaseUnavailable";
         res.status(503).json({ service: "recipes-service", status: "unavailable" });
     }
 });
@@ -43,7 +42,21 @@ app.post("/graphql", async (req, res) => {
 app.use((req, res) => res.status(404).json({ message: "Rota não encontrada." }));
 app.use((error, req, res, next) => {
     const status = error.status >= 400 && error.status < 500 ? error.status : 500;
-    if (status === 500) console.error(error.name);
+    const safeError = error.name || "InternalError";
+    if (res.locals) res.locals.error = safeError;
+    if (status === 500) {
+        logger.error(
+            {
+                requestId: req?.requestId,
+                method: req?.method,
+                path: req?.originalUrl ? String(req.originalUrl).split("?")[0] : undefined,
+                ...(Number.isInteger(req?.userId) ? { userId: req.userId } : {}),
+                statusCode: 500,
+                error: safeError
+            },
+            "Internal server error"
+        );
+    }
     res.status(status).json({ message: status === 500 ? "Erro interno." : error.message });
 });
 
@@ -64,11 +77,12 @@ async function start() {
             if (error.original?.code !== "ER_DUP_FIELDNAME") throw error;
         }
     }
-    app.listen(Number(process.env.PORT || 3002), () => console.log("Recipes Service iniciado."));
+    const port = Number(process.env.PORT || 3002);
+    app.listen(port, () => logger.info({ port }, "Recipes Service started"));
 }
 if (require.main === module)
     start().catch((error) => {
-        console.error(error.name, error.message);
+        logger.error({ error: error.name || "StartupError" }, "Server startup failed");
         process.exit(1);
     });
 

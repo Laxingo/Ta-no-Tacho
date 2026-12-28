@@ -5,7 +5,9 @@ process.env.DB_NAME = "recipes_test";
 process.env.DB_USER = "test";
 process.env.DB_PASSWORD = "test";
 process.env.DB_HOST = "localhost";
+process.env.DB_SSL_CA = "";
 process.env.JWT_SECRET = "test-secret-for-mocked-api";
+process.env.LOG_LEVEL = "silent";
 const Recipe = require("../models/recipe");
 const app = require("../main");
 

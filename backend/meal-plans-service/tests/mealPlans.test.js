@@ -5,6 +5,8 @@ const jwt = require("jsonwebtoken");
 if (!process.env.JWT_SECRET) {
     process.env.JWT_SECRET = "meal-plans-service-test-secret";
 }
+process.env.DB_SSL_CA = "";
+process.env.LOG_LEVEL = "silent";
 
 const app = require("../main");
 const sequelize = require("../config/db");

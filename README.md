@@ -33,6 +33,14 @@ Abrir http://localhost:8080. O gateway e o único ponto de entrada publicado. As
 
 Todos os caminhos usam http://localhost:8080 como base. O gateway tambem serve a interface compilada. Os endpoints /health verificam o estado das APIs e a ligação a cada base de dados. GraphQL: POST /api/recipes/graphql.
 
+## Logs centralizados (Loki + Promtail + Grafana)
+
+O gateway e os quatro serviços backend emitem logs estruturados em JSON para `stdout`/`stderr` e propagam o cabeçalho `X-Request-Id`. O Promtail recolhe os logs dos contentores Docker/Swarm e envia-os para o Loki, consultável no Grafana Explore (datasource `Loki` pré-configurado) em http://localhost:3000/explore:
+
+- Filtrar por serviço: `{service="users-service"}` ou `{service="gateway"}`
+- Rastrear um pedido entre gateway e serviços por `requestId`: `{job="ta-no-tacho"} | json | requestId="<X-Request-Id>"`
+- Filtrar erros (`5xx`): `{job="ta-no-tacho", level="error"} | json`
+
 ## Postman
 
 Importar postman/Ta-no-Tacho.postman_collection.json. Executar a colecao por ordem no Collection Runner, com baseUrl = http://localhost:8080. Regista uma conta de teste única, guarda automaticamente o token JWT e os identificadores das entidades. Os pedidos de eliminação no final removem apenas as entidades criadas nessa execução. Não executar o bloco de limpeza com credenciais de uma conta real. O teste de compras verifica a soma de 150 g + 300 g de cenoura e a atualização para 150 g ao retirar a sopa.

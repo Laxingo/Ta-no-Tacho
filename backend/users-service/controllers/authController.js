@@ -14,12 +14,24 @@ function handleError(req, res, error) {
         });
     }
     
+    const errCode = error.original?.code || error.code;
+    const safeError = errCode
+        ? `${error.name} (${errCode})`
+        : error.name || "InternalError";
+
+    if (res.locals) {
+        res.locals.error = safeError;
+    }
+
     if (!error.status || error.status >= 500) {
         logger.error({
-            request_id: req.requestId,
-            tipo_erro: error.name,
-            codigo_erro: error.original?.code || error.code
-        }, "Erro interno do servidor");
+            requestId: req.requestId,
+            method: req.method,
+            path: String(req.originalUrl || req.path || "/").split("?")[0],
+            ...(Number.isInteger(req.userId) ? { userId: req.userId } : {}),
+            statusCode: error.status || 500,
+            error: safeError
+        }, "Internal server error");
     }
 
     return res.status(error.status || 500).json({

@@ -17,12 +17,11 @@ const swaggerDocument = require("./docs/swagger.json");
 const app = express();
 const PORT = process.env.PORT || 3001;
 
-app.use(express.json());
 app.use(requestLogger);
+app.use(express.json());
 app.use("/auth", authRoutes);
 app.use("/users", userRoutes);
 app.use("/api-docs",swaggerUi.serve,swaggerUi.setup(swaggerDocument));
-app.use(requestLogger);
 
 app.get("/openapi.json", (req, res) => {
     res.json(swaggerDocument);
@@ -55,14 +54,14 @@ async function startServer() {
 
         app.listen(PORT, () => {
             logger.info({
-                porta: PORT
+                port: Number(PORT)
             }, "Users Service started");
         });
 
     } catch (error) {
+        const errCode = error.original?.code || error.code;
         logger.error({
-            tipo_erro: error.name,
-            codigo_erro: error.original?.code || error.code
+            error: errCode ? `${error.name} (${errCode})` : error.name || "StartupError"
         }, "Server startup failed");
 
         process.exit(1);

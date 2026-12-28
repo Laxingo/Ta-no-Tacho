@@ -1,39 +1,56 @@
+const { randomUUID } = require("node:crypto");
 const logger = require("../config/logger");
-const { randomUUID } = require("crypto");
+
+const SAFE_REQUEST_ID = /^[A-Za-z0-9._-]{1,128}$/;
+
+function resolveRequestId(headerValue) {
+    const raw = Array.isArray(headerValue) ? headerValue[0] : headerValue;
+    if (typeof raw === "string") {
+        const trimmed = raw.trim();
+        if (SAFE_REQUEST_ID.test(trimmed)) {
+            return trimmed;
+        }
+    }
+    return randomUUID();
+}
 
 function requestLogger(req, res, next) {
-    const inicio = Date.now();
+    const start = Date.now();
+    const requestId = resolveRequestId(req.headers["x-request-id"]);
 
-    req.requestId = randomUUID();
-
-    res.setHeader("X-Request-Id", req.requestId);
-
-    const camposSeguros = {
-        request_id: req.requestId,
-        metodo: req.method,
-        caminho: req.path
-    };
-
-    logger.info(camposSeguros, "Pedido recebido");
+    req.requestId = requestId;
+    res.setHeader("X-Request-Id", requestId);
 
     res.once("finish", () => {
-        const estado_http = res.statusCode;
-        const duracao_ms = Date.now() - inicio;
+        const statusCode = res.statusCode;
+        const durationMs = Date.now() - start;
+        const level =
+            statusCode >= 500 ? "error" : statusCode >= 400 ? "warn" : "info";
+        const path = String(req.originalUrl || req.url || req.path || "/").split("?")[0];
+        const resolvedUserId = req.userId ?? req.user?.id;
 
-        const nivel = estado_http >= 500
-            ? "error"
-            : estado_http >= 400
-                ? "warn"
-                : "info";
+        const fields = {
+            requestId,
+            method: req.method,
+            path,
+            statusCode,
+            durationMs
+        };
 
-        logger[nivel]({
-            ...camposSeguros,
-            estado_http,
-            duracao_ms
-        }, "Pedido concluído");
+        if (Number.isInteger(resolvedUserId) && resolvedUserId > 0) {
+            fields.userId = resolvedUserId;
+        }
+
+        if (res.locals?.error) {
+            fields.error = res.locals.error;
+        }
+
+        logger[level](fields, "HTTP request completed");
     });
 
     next();
 }
+
+requestLogger.resolveRequestId = resolveRequestId;
 
 module.exports = requestLogger;

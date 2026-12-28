@@ -11,6 +11,7 @@ process.env.DB_SSL_CA = "";
 process.env.DB_TLS_CA = "";
 process.env.JWT_SECRET = "reviews-service-test-secret";
 process.env.RECIPES_SERVICE_URL = "http://recipes.test";
+process.env.LOG_LEVEL = "silent";
 const app = require("../main");
 const db = require("../config/db");
 const Review = require("../models/review");

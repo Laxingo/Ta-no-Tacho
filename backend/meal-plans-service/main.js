@@ -1,6 +1,8 @@
 require("dotenv").config();
 const express = require("express");
 const swaggerUi = require("swagger-ui-express");
+const logger = require("./config/logger");
+const requestLogger = require("./middlewares/requestLogger");
 const sequelize = require("./config/db");
 require("./models");
 const mealPlanRoutes = require("./routes/mealPlanRoutes");
@@ -10,6 +12,7 @@ const errorMiddleware = require("./middlewares/errorMiddleware");
 const app = express();
 const port = Number(process.env.PORT || 3004);
 
+app.use(requestLogger);
 app.use(express.json({ limit: "1mb" }));
 
 app.get("/health", async (req, res) => {
@@ -41,13 +44,13 @@ async function start() {
     await sequelize.authenticate();
     await sequelize.sync();
     app.listen(port, () =>
-        console.log("Meal Plans Service iniciado na porta " + port + ".")
+        logger.info({ port }, "Meal Plans Service started")
     );
 }
 
 if (require.main === module) {
     start().catch((error) => {
-        console.error(error.name, error.message);
+        logger.error({ error: error.name || "StartupError" }, "Server startup failed");
         process.exit(1);
     });
 }

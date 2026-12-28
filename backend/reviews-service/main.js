@@ -1,6 +1,8 @@
 require("dotenv").config();
 const express = require("express");
 const swaggerUi = require("swagger-ui-express");
+const logger = require("./config/logger");
+const requestLogger = require("./middlewares/requestLogger");
 const db = require("./config/db");
 const Review = require("./models/review");
 const reviewRoutes = require("./routes/reviewRoutes");
@@ -10,6 +12,7 @@ const openapi = require("./docs/swagger.json");
 const app = express();
 const port = Number(process.env.PORT || 3003);
 
+app.use(requestLogger);
 app.use(express.json({ limit: "1mb" }));
 app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(openapi));
 app.get("/openapi.json", (req, res) => res.json(openapi));
@@ -31,12 +34,12 @@ async function start() {
     if (!process.env.JWT_SECRET) throw new Error("JWT_SECRET não configurado.");
     await db.connect();
     await Review.ensureIndexes();
-    app.listen(port, () => console.log("Reviews Service iniciado na porta " + port + "."));
+    app.listen(port, () => logger.info({ port }, "Reviews Service started"));
 }
 
 if (require.main === module) {
     start().catch((error) => {
-        console.error(error.name, error.message);
+        logger.error({ error: error.name || "StartupError" }, "Server startup failed");
         process.exit(1);
     });
 }

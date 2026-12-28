@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 const jwt = require("jsonwebtoken");
 
 process.env.JWT_SECRET = "reviews-middleware-test-secret";
+process.env.LOG_LEVEL = "silent";
 
 const authMiddleware = require("../middlewares/authMiddleware");
 const errorMiddleware = require("../middlewares/errorMiddleware");
