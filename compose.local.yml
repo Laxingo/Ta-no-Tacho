@@ -1,0 +1,23 @@
+services:
+  users-service:
+    build: ./backend/users-service
+    deploy:
+      replicas: 1
+  recipes-service:
+    build: ./backend/recipes-service
+    deploy:
+      replicas: 1
+  reviews-service:
+    build: ./backend/reviews-service
+    deploy:
+      replicas: 1
+  meal-plans-service:
+    build: ./backend/meal-plans-service
+    deploy:
+      replicas: 1
+  gateway:
+    build:
+      context: .
+      dockerfile: gateway/Dockerfile
+    deploy:
+      replicas: 1

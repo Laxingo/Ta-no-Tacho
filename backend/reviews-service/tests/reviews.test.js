@@ -6,6 +6,7 @@ if (!process.env.JWT_SECRET) {
     process.env.JWT_SECRET = "reviews-service-test-secret";
 }
 
+process.env.RECIPES_SERVICE_URL = "http://recipes.test";
 const app = require("../main");
 const sequelize = require("../config/db");
 const Review = require("../models/review");
@@ -34,6 +35,13 @@ let server;
 let baseUrl;
 
 test.before(async () => {
+    const realFetch = globalThis.fetch;
+    test.mock.method(globalThis, "fetch", async (url, options) => {
+        if (String(url).startsWith(process.env.RECIPES_SERVICE_URL + "/recipes/")) {
+            return new Response(null, { status: String(url).endsWith("/10") ? 200 : 404 });
+        }
+        return realFetch(url, options);
+    });
     await new Promise((resolve) => {
         server = app.listen(0, "127.0.0.1", () => {
             const { port } = server.address();
@@ -51,6 +59,7 @@ test.beforeEach(() => {
 });
 
 test.after(async () => {
+    test.mock.restoreAll();
     sequelize.authenticate = originals.authenticate;
     Review.findAll = originals.findAll;
     Review.findByPk = originals.findByPk;

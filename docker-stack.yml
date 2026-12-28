@@ -1,0 +1,289 @@
+version: "3.8"
+
+services:
+  users-db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: ${USERS_DB_NAME:-ta_no_tacho_users}
+      MYSQL_USER: ${USERS_DB_USER:-tacho_users}
+      MYSQL_PASSWORD: ${USERS_DB_PASSWORD:?define_users_db_password}
+      MYSQL_ROOT_PASSWORD: ${USERS_DB_ROOT_PASSWORD:?define_users_db_root_password}
+    command: ["--require_secure_transport=ON"]
+    volumes:
+      - users-db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.role == manager]
+      restart_policy:
+        condition: on-failure
+
+  users-ca:
+    image: mysql:8.4
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["until [ -s /db/ca.pem ]; do sleep 2; done; cp /db/ca.pem /certs/ca.pem.tmp && chmod 644 /certs/ca.pem.tmp && mv /certs/ca.pem.tmp /certs/ca.pem"]
+    volumes:
+      - users-db-data:/db:ro
+      - users-ca-data:/certs
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.role == manager]
+      restart_policy:
+        condition: on-failure
+
+  users-service:
+    image: ta-no-tacho/users-service:1
+    environment:
+      PORT: "3001"
+      DB_HOST: users-db
+      DB_PORT: "3306"
+      DB_NAME: ${USERS_DB_NAME:-ta_no_tacho_users}
+      DB_USER: ${USERS_DB_USER:-tacho_users}
+      DB_PASSWORD: ${USERS_DB_PASSWORD:?define_users_db_password}
+      DB_SSL_CA: /run/certs/ca.pem
+      JWT_SECRET: ${JWT_SECRET:?define_jwt_secret}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-1h}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    volumes:
+      - users-ca-data:/run/certs:ro
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    deploy:
+      replicas: 2
+      placement:
+        constraints: [node.role == manager]
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+
+  recipes-db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: ${RECIPES_DB_NAME:-ta_no_tacho_recipes}
+      MYSQL_USER: ${RECIPES_DB_USER:-tacho_recipes}
+      MYSQL_PASSWORD: ${RECIPES_DB_PASSWORD:?define_recipes_db_password}
+      MYSQL_ROOT_PASSWORD: ${RECIPES_DB_ROOT_PASSWORD:?define_recipes_db_root_password}
+    command: ["--require_secure_transport=ON"]
+    volumes:
+      - recipes-db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.role == manager]
+      restart_policy:
+        condition: on-failure
+
+  recipes-ca:
+    image: mysql:8.4
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["until [ -s /db/ca.pem ]; do sleep 2; done; cp /db/ca.pem /certs/ca.pem.tmp && chmod 644 /certs/ca.pem.tmp && mv /certs/ca.pem.tmp /certs/ca.pem"]
+    volumes:
+      - recipes-db-data:/db:ro
+      - recipes-ca-data:/certs
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.role == manager]
+      restart_policy:
+        condition: on-failure
+
+  recipes-service:
+    image: ta-no-tacho/recipes-service:1
+    environment:
+      PORT: "3002"
+      DB_HOST: recipes-db
+      DB_PORT: "3306"
+      DB_NAME: ${RECIPES_DB_NAME:-ta_no_tacho_recipes}
+      DB_USER: ${RECIPES_DB_USER:-tacho_recipes}
+      DB_PASSWORD: ${RECIPES_DB_PASSWORD:?define_recipes_db_password}
+      DB_SSL_CA: /run/certs/ca.pem
+      JWT_SECRET: ${JWT_SECRET:?define_jwt_secret}
+    volumes:
+      - recipes-ca-data:/run/certs:ro
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3002/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    deploy:
+      replicas: 2
+      placement:
+        constraints: [node.role == manager]
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+
+  reviews-db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: ${REVIEWS_DB_NAME:-ta_no_tacho_reviews}
+      MYSQL_USER: ${REVIEWS_DB_USER:-tacho_reviews}
+      MYSQL_PASSWORD: ${REVIEWS_DB_PASSWORD:?define_reviews_db_password}
+      MYSQL_ROOT_PASSWORD: ${REVIEWS_DB_ROOT_PASSWORD:?define_reviews_db_root_password}
+    command: ["--require_secure_transport=ON"]
+    volumes:
+      - reviews-db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.role == manager]
+      restart_policy:
+        condition: on-failure
+
+  reviews-ca:
+    image: mysql:8.4
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["until [ -s /db/ca.pem ]; do sleep 2; done; cp /db/ca.pem /certs/ca.pem.tmp && chmod 644 /certs/ca.pem.tmp && mv /certs/ca.pem.tmp /certs/ca.pem"]
+    volumes:
+      - reviews-db-data:/db:ro
+      - reviews-ca-data:/certs
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.role == manager]
+      restart_policy:
+        condition: on-failure
+
+  reviews-service:
+    image: ta-no-tacho/reviews-service:1
+    environment:
+      PORT: "3003"
+      DB_HOST: reviews-db
+      DB_PORT: "3306"
+      DB_NAME: ${REVIEWS_DB_NAME:-ta_no_tacho_reviews}
+      DB_USER: ${REVIEWS_DB_USER:-tacho_reviews}
+      DB_PASSWORD: ${REVIEWS_DB_PASSWORD:?define_reviews_db_password}
+      DB_SSL_CA: /run/certs/ca.pem
+      JWT_SECRET: ${JWT_SECRET:?define_jwt_secret}
+      RECIPES_SERVICE_URL: http://recipes-service:3002
+    volumes:
+      - reviews-ca-data:/run/certs:ro
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3003/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    deploy:
+      replicas: 2
+      placement:
+        constraints: [node.role == manager]
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+
+  meal-plans-db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: ${MEAL_PLANS_DB_NAME:-ta_no_tacho_meal_plans}
+      MYSQL_USER: ${MEAL_PLANS_DB_USER:-tacho_meal_plans}
+      MYSQL_PASSWORD: ${MEAL_PLANS_DB_PASSWORD:?define_meal_plans_db_password}
+      MYSQL_ROOT_PASSWORD: ${MEAL_PLANS_DB_ROOT_PASSWORD:?define_meal_plans_db_root_password}
+    command: ["--require_secure_transport=ON"]
+    volumes:
+      - meal-plans-db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.role == manager]
+      restart_policy:
+        condition: on-failure
+
+  meal-plans-ca:
+    image: mysql:8.4
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["until [ -s /db/ca.pem ]; do sleep 2; done; cp /db/ca.pem /certs/ca.pem.tmp && chmod 644 /certs/ca.pem.tmp && mv /certs/ca.pem.tmp /certs/ca.pem"]
+    volumes:
+      - meal-plans-db-data:/db:ro
+      - meal-plans-ca-data:/certs
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.role == manager]
+      restart_policy:
+        condition: on-failure
+
+  meal-plans-service:
+    image: ta-no-tacho/meal-plans-service:1
+    environment:
+      PORT: "3004"
+      DB_HOST: meal-plans-db
+      DB_PORT: "3306"
+      DB_NAME: ${MEAL_PLANS_DB_NAME:-ta_no_tacho_meal_plans}
+      DB_USER: ${MEAL_PLANS_DB_USER:-tacho_meal_plans}
+      DB_PASSWORD: ${MEAL_PLANS_DB_PASSWORD:?define_meal_plans_db_password}
+      DB_SSL_CA: /run/certs/ca.pem
+      JWT_SECRET: ${JWT_SECRET:?define_jwt_secret}
+      RECIPES_SERVICE_URL: http://recipes-service:3002
+    volumes:
+      - meal-plans-ca-data:/run/certs:ro
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3004/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    deploy:
+      replicas: 2
+      placement:
+        constraints: [node.role == manager]
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+
+  gateway:
+    image: ta-no-tacho/gateway:1
+    ports:
+      - target: 80
+        published: 8080
+        protocol: tcp
+        mode: ingress
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    deploy:
+      replicas: 2
+      restart_policy:
+        condition: on-failure
+
+volumes:
+  users-db-data:
+  users-ca-data:
+  recipes-db-data:
+  recipes-ca-data:
+  reviews-db-data:
+  reviews-ca-data:
+  meal-plans-db-data:
+  meal-plans-ca-data:

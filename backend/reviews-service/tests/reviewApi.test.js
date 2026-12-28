@@ -7,11 +7,22 @@ process.env.DB_USER = "test";
 process.env.DB_PASSWORD = "test";
 process.env.DB_HOST = "localhost";
 process.env.JWT_SECRET = "reviews-api-test-secret";
+process.env.RECIPES_SERVICE_URL = "http://recipes.test";
 
 const Review = require("../models/review");
 const app = require("../main");
 
 test("review API supports listing, summaries, author edits and deletes", async (t) => {
+    const realFetch = globalThis.fetch;
+    t.mock.method(globalThis, "fetch", async (url, options) => {
+        if (String(url).startsWith(process.env.RECIPES_SERVICE_URL + "/recipes/")) {
+            if (String(url).endsWith("/10")) return new Response(null, { status: 200 });
+            if (String(url).endsWith("/503")) return new Response(null, { status: 503 });
+            return new Response(null, { status: 404 });
+        }
+        return realFetch(url, options);
+    });
+
     const rows = new Map();
     let nextId = 1;
 
@@ -78,6 +89,16 @@ test("review API supports listing, summaries, author edits and deletes", async (
         (await request("/reviews", "POST", { recipeId: 10, rating: 4 })).status,
         401
     );
+
+    assert.equal(
+        (await request("/reviews", "POST", { recipeId: 999, rating: 4 }, 7)).status,
+        404
+    );
+    assert.equal(
+        (await request("/reviews", "POST", { recipeId: 503, rating: 4 }, 7)).status,
+        503
+    );
+    assert.equal(rows.size, 0);
 
     const first = await request(
         "/reviews",

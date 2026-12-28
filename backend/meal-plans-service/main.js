@@ -30,6 +30,7 @@ app.get("/health", async (req, res) => {
 });
 
 app.use("/docs", swaggerUi.serve, swaggerUi.setup(swaggerDocument));
+app.get("/openapi.json", (req, res) => res.json(swaggerDocument));
 app.use("/meal-plans", mealPlanRoutes);
 
 app.use((req, res) => res.status(404).json({ message: "Rota não encontrada." }));

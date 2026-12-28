@@ -7,7 +7,12 @@
   },
   "servers": [
     {
-      "url": "http://localhost:3004"
+      "url": "/api/meal-plans",
+      "description": "Gateway Docker Swarm"
+    },
+    {
+      "url": "http://localhost:3004",
+      "description": "Servidor local"
     }
   ],
   "paths": {
@@ -44,80 +49,80 @@
                 }
               }
             }
-          },
-          "/meal-plans/{id}/shopping-list": {
-    "get": {
+          }
+        }
+      }
+    },
+    "/meal-plans/{id}/shopping-list": {
+      "get": {
         "summary": "Gerar lista de compras do plano alimentar",
         "security": [
-            {
-                "bearerAuth": []
-            }
+          {
+            "bearerAuth": []
+          }
         ],
         "parameters": [
-            {
-                "name": "id",
-                "in": "path",
-                "required": true,
-                "schema": {
-                    "type": "integer",
-                    "minimum": 1
-                }
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
             }
+          }
         ],
         "responses": {
-            "200": {
-                "description": "Lista de compras gerada com sucesso",
-                "content": {
-                    "application/json": {
-                        "schema": {
-                            "type": "object",
-                            "properties": {
-                                "mealPlanId": {
-                                    "type": "integer"
-                                },
-                                "items": {
-                                    "type": "array",
-                                    "items": {
-                                        "type": "object",
-                                        "properties": {
-                                            "key": {
-                                                "type": "string"
-                                            },
-                                            "name": {
-                                                "type": "string"
-                                            },
-                                            "quantity": {
-                                                "type": "number"
-                                            },
-                                            "unit": {
-                                                "type": "string"
-                                            }
-                                        }
-                                    }
-                                }
-                            }
+          "200": {
+            "description": "Lista de compras gerada com sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "mealPlanId": {
+                      "type": "integer"
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "quantity": {
+                            "type": "number"
+                          },
+                          "unit": {
+                            "type": "string"
+                          }
                         }
+                      }
                     }
+                  }
                 }
-            },
-            "400": {
-                "description": "ID inválido"
-            },
-            "401": {
-                "description": "Token inválido ou ausente"
-            },
-            "403": {
-                "description": "Acesso não autorizado"
-            },
-            "404": {
-                "description": "Plano ou receita não encontrados"
-            },
-            "503": {
-                "description": "Serviço de receitas indisponível"
+              }
             }
-        }
-    }
-}
+          },
+          "400": {
+            "description": "ID inválido"
+          },
+          "401": {
+            "description": "Token inválido ou ausente"
+          },
+          "403": {
+            "description": "Acesso não autorizado"
+          },
+          "404": {
+            "description": "Plano ou receita não encontrados"
+          },
+          "503": {
+            "description": "Serviço de receitas indisponível"
+          }
         }
       }
     },

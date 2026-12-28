@@ -4,6 +4,16 @@
         "title": "Recipes Service",
         "version": "1.0.0"
     },
+    "servers": [
+        {
+            "url": "/api/recipes",
+            "description": "Gateway Docker Swarm"
+        },
+        {
+            "url": "http://localhost:3002",
+            "description": "Servidor local"
+        }
+    ],
     "paths": {
         "/recipes": {
             "get": {
