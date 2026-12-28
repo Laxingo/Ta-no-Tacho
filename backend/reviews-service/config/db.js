@@ -7,19 +7,35 @@ function buildMongoUri(env = process.env) {
 
     const host = env.DB_HOST || "localhost";
     const port = Number(env.DB_PORT || 27017);
+    const hosts =
+        env.DB_HOSTS && env.DB_HOSTS.trim()
+            ? env.DB_HOSTS.trim()
+            : `${host}:${port}`;
     const dbName = env.DB_NAME || "ta_no_tacho_reviews";
     const user = env.DB_USER;
     const password = env.DB_PASSWORD || "";
     const authSource = env.DB_AUTH_SOURCE || "admin";
 
+    const params = [];
     if (user && user.trim()) {
-        return (
-            `mongodb://${encodeURIComponent(user.trim())}:${encodeURIComponent(password)}` +
-            `@${host}:${port}/${encodeURIComponent(dbName)}?authSource=${encodeURIComponent(authSource)}`
+        params.push(`authSource=${encodeURIComponent(authSource)}`);
+    }
+    if (env.DB_REPLICA_SET && env.DB_REPLICA_SET.trim()) {
+        params.push(`replicaSet=${encodeURIComponent(env.DB_REPLICA_SET.trim())}`);
+    }
+    if (env.DB_READ_PREFERENCE && env.DB_READ_PREFERENCE.trim()) {
+        params.push(
+            `readPreference=${encodeURIComponent(env.DB_READ_PREFERENCE.trim())}`
         );
     }
 
-    return `mongodb://${host}:${port}/${encodeURIComponent(dbName)}`;
+    const queryString = params.length > 0 ? `?${params.join("&")}` : "";
+    const credentials =
+        user && user.trim()
+            ? `${encodeURIComponent(user.trim())}:${encodeURIComponent(password)}@`
+            : "";
+
+    return `mongodb://${credentials}${hosts}/${encodeURIComponent(dbName)}${queryString}`;
 }
 
 function buildMongoOptions(env = process.env) {

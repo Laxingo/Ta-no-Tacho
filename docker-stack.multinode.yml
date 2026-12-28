@@ -1,0 +1,106 @@
+version: "3.8"
+
+# Overlay para cluster Docker Swarm multi-nó (mínimo recomendado: 3 nós físicos/VMs).
+# Exemplo de etiquetagem prévia dos nós no manager:
+#   docker node update --label-add db_role=primary  <NODE_1>
+#   docker node update --label-add db_role=replica1 <NODE_2>
+#   docker node update --label-add db_role=replica2 <NODE_3>
+# Publicação:
+#   docker stack deploy -c docker-stack.yml -c docker-stack.multinode.yml tacho
+
+services:
+  gateway:
+    deploy:
+      replicas: 3
+      placement:
+        max_replicas_per_node: 1
+        preferences:
+          - spread: node.id
+
+  users-service:
+    deploy:
+      replicas: 3
+      placement:
+        max_replicas_per_node: 1
+        preferences:
+          - spread: node.id
+
+  recipes-service:
+    deploy:
+      replicas: 3
+      placement:
+        max_replicas_per_node: 1
+        preferences:
+          - spread: node.id
+
+  reviews-service:
+    deploy:
+      replicas: 3
+      placement:
+        max_replicas_per_node: 1
+        preferences:
+          - spread: node.id
+
+  meal-plans-service:
+    deploy:
+      replicas: 3
+      placement:
+        max_replicas_per_node: 1
+        preferences:
+          - spread: node.id
+
+  # Anti-afinidade estrita entre Primaries (manager / db_role=primary) e Replicas (nós distintos):
+  users-db:
+    deploy:
+      placement:
+        constraints:
+          - node.labels.db_role == primary
+
+  users-db-replica:
+    deploy:
+      placement:
+        constraints:
+          - node.labels.db_role == replica1
+
+  recipes-db:
+    deploy:
+      placement:
+        constraints:
+          - node.labels.db_role == primary
+
+  recipes-db-replica:
+    deploy:
+      placement:
+        constraints:
+          - node.labels.db_role == replica1
+
+  meal-plans-db:
+    deploy:
+      placement:
+        constraints:
+          - node.labels.db_role == primary
+
+  meal-plans-db-replica:
+    deploy:
+      placement:
+        constraints:
+          - node.labels.db_role == replica1
+
+  # MongoDB Replica Set distribuído por 3 nós físicos distintos (quórum 2/3 sobrevive à falha de 1 host):
+  reviews-db:
+    deploy:
+      placement:
+        constraints:
+          - node.labels.db_role == primary
+
+  reviews-db-2:
+    deploy:
+      placement:
+        constraints:
+          - node.labels.db_role == replica1
+
+  reviews-db-3:
+    deploy:
+      placement:
+        constraints:
+          - node.labels.db_role == replica2

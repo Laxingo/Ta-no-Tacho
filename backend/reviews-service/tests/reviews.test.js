@@ -106,6 +106,18 @@ test("buildMongoUri constrói URI com e sem autenticação ou respeita MONGODB_U
         }),
         "mongodb://127.0.0.1:27018/ta_no_tacho_reviews"
     );
+
+    assert.equal(
+        db.buildMongoUri({
+            DB_HOSTS: "reviews-db:27017,reviews-db-2:27017,reviews-db-3:27017",
+            DB_REPLICA_SET: "rsReviews",
+            DB_READ_PREFERENCE: "primaryPreferred",
+            DB_NAME: "ta_no_tacho_reviews",
+            DB_USER: "tacho_reviews",
+            DB_PASSWORD: "secret"
+        }),
+        "mongodb://tacho_reviews:secret@reviews-db:27017,reviews-db-2:27017,reviews-db-3:27017/ta_no_tacho_reviews?authSource=admin&replicaSet=rsReviews&readPreference=primaryPreferred"
+    );
 });
 
 test("GET /health -> 200 com status OK e 503 quando MongoDB ping falha", async () => {

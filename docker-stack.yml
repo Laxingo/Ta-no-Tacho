@@ -8,7 +8,13 @@ services:
       MYSQL_USER: ${USERS_DB_USER:-tacho_users}
       MYSQL_PASSWORD: ${USERS_DB_PASSWORD:?define_users_db_password}
       MYSQL_ROOT_PASSWORD: ${USERS_DB_ROOT_PASSWORD:?define_users_db_root_password}
-    command: ["--require_secure_transport=ON"]
+    command:
+      - "--server-id=1"
+      - "--log-bin=mysql-bin"
+      - "--gtid-mode=ON"
+      - "--enforce-gtid-consistency=ON"
+      - "--binlog-expire-logs-seconds=604800"
+      - "--require_secure_transport=ON"
     volumes:
       - users-db-data:/var/lib/mysql
     healthcheck:
@@ -17,6 +23,71 @@ services:
       timeout: 5s
       retries: 20
       start_period: 30s
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.role == manager]
+      restart_policy:
+        condition: on-failure
+      resources:
+        limits:
+          cpus: "1.00"
+          memory: 768M
+        reservations:
+          cpus: "0.15"
+          memory: 256M
+
+  users-db-replica:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: ${USERS_DB_NAME:-ta_no_tacho_users}
+      MYSQL_USER: ${USERS_DB_USER:-tacho_users}
+      MYSQL_PASSWORD: ${USERS_DB_PASSWORD:?define_users_db_password}
+      MYSQL_ROOT_PASSWORD: ${USERS_DB_ROOT_PASSWORD:?define_users_db_root_password}
+    command:
+      - "--server-id=2"
+      - "--log-bin=mysql-bin"
+      - "--relay-log=mysql-relay-bin"
+      - "--gtid-mode=ON"
+      - "--enforce-gtid-consistency=ON"
+      - "--binlog-expire-logs-seconds=604800"
+      - "--require_secure_transport=ON"
+    volumes:
+      - users-db-replica-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    deploy:
+      replicas: 1
+      placement:
+        preferences:
+          - spread: node.id
+      restart_policy:
+        condition: on-failure
+      resources:
+        limits:
+          cpus: "1.00"
+          memory: 768M
+        reservations:
+          cpus: "0.15"
+          memory: 256M
+
+  users-db-repl-init:
+    image: mysql:8.4
+    entrypoint: ["/bin/bash", "/scripts/init-mysql-replication.sh"]
+    environment:
+      PRIMARY_HOST: users-db
+      REPLICA_HOST: users-db-replica
+      APP_DB: ${USERS_DB_NAME:-ta_no_tacho_users}
+      MYSQL_ROOT_PASSWORD: ${USERS_DB_ROOT_PASSWORD:?define_users_db_root_password}
+      REPL_USER: repl_user
+      MYSQL_REPL_PASSWORD: ${MYSQL_REPL_PASSWORD:-}
+      FALLBACK_REPL_SEED: ${USERS_DB_PASSWORD:?define_users_db_password}
+    volumes:
+      - ./scripts/init-mysql-replication.sh:/scripts/init-mysql-replication.sh:ro
     deploy:
       replicas: 1
       placement:
@@ -48,6 +119,7 @@ services:
       DB_USER: ${USERS_DB_USER:-tacho_users}
       DB_PASSWORD: ${USERS_DB_PASSWORD:?define_users_db_password}
       DB_SSL_CA: /run/certs/ca.pem
+      DB_SSL_REQUIRED: "true"
       JWT_SECRET: ${JWT_SECRET:?define_jwt_secret}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-1h}
       LOG_LEVEL: ${LOG_LEVEL:-info}
@@ -62,10 +134,32 @@ services:
     deploy:
       replicas: 2
       placement:
-        constraints: [node.role == manager]
+        preferences:
+          - spread: node.id
       restart_policy:
         condition: on-failure
         delay: 5s
+        max_attempts: 5
+        window: 120s
+      update_config:
+        parallelism: 1
+        delay: 10s
+        failure_action: rollback
+        monitor: 15s
+        order: start-first
+      rollback_config:
+        parallelism: 1
+        delay: 5s
+        failure_action: pause
+        monitor: 15s
+        order: stop-first
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 256M
+        reservations:
+          cpus: "0.10"
+          memory: 64M
 
   recipes-db:
     image: mysql:8.4
@@ -74,7 +168,13 @@ services:
       MYSQL_USER: ${RECIPES_DB_USER:-tacho_recipes}
       MYSQL_PASSWORD: ${RECIPES_DB_PASSWORD:?define_recipes_db_password}
       MYSQL_ROOT_PASSWORD: ${RECIPES_DB_ROOT_PASSWORD:?define_recipes_db_root_password}
-    command: ["--require_secure_transport=ON"]
+    command:
+      - "--server-id=1"
+      - "--log-bin=mysql-bin"
+      - "--gtid-mode=ON"
+      - "--enforce-gtid-consistency=ON"
+      - "--binlog-expire-logs-seconds=604800"
+      - "--require_secure_transport=ON"
     volumes:
       - recipes-db-data:/var/lib/mysql
     healthcheck:
@@ -83,6 +183,71 @@ services:
       timeout: 5s
       retries: 20
       start_period: 30s
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.role == manager]
+      restart_policy:
+        condition: on-failure
+      resources:
+        limits:
+          cpus: "1.00"
+          memory: 768M
+        reservations:
+          cpus: "0.15"
+          memory: 256M
+
+  recipes-db-replica:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: ${RECIPES_DB_NAME:-ta_no_tacho_recipes}
+      MYSQL_USER: ${RECIPES_DB_USER:-tacho_recipes}
+      MYSQL_PASSWORD: ${RECIPES_DB_PASSWORD:?define_recipes_db_password}
+      MYSQL_ROOT_PASSWORD: ${RECIPES_DB_ROOT_PASSWORD:?define_recipes_db_root_password}
+    command:
+      - "--server-id=2"
+      - "--log-bin=mysql-bin"
+      - "--relay-log=mysql-relay-bin"
+      - "--gtid-mode=ON"
+      - "--enforce-gtid-consistency=ON"
+      - "--binlog-expire-logs-seconds=604800"
+      - "--require_secure_transport=ON"
+    volumes:
+      - recipes-db-replica-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    deploy:
+      replicas: 1
+      placement:
+        preferences:
+          - spread: node.id
+      restart_policy:
+        condition: on-failure
+      resources:
+        limits:
+          cpus: "1.00"
+          memory: 768M
+        reservations:
+          cpus: "0.15"
+          memory: 256M
+
+  recipes-db-repl-init:
+    image: mysql:8.4
+    entrypoint: ["/bin/bash", "/scripts/init-mysql-replication.sh"]
+    environment:
+      PRIMARY_HOST: recipes-db
+      REPLICA_HOST: recipes-db-replica
+      APP_DB: ${RECIPES_DB_NAME:-ta_no_tacho_recipes}
+      MYSQL_ROOT_PASSWORD: ${RECIPES_DB_ROOT_PASSWORD:?define_recipes_db_root_password}
+      REPL_USER: repl_user
+      MYSQL_REPL_PASSWORD: ${MYSQL_REPL_PASSWORD:-}
+      FALLBACK_REPL_SEED: ${RECIPES_DB_PASSWORD:?define_recipes_db_password}
+    volumes:
+      - ./scripts/init-mysql-replication.sh:/scripts/init-mysql-replication.sh:ro
     deploy:
       replicas: 1
       placement:
@@ -114,6 +279,7 @@ services:
       DB_USER: ${RECIPES_DB_USER:-tacho_recipes}
       DB_PASSWORD: ${RECIPES_DB_PASSWORD:?define_recipes_db_password}
       DB_SSL_CA: /run/certs/ca.pem
+      DB_SSL_REQUIRED: "true"
       JWT_SECRET: ${JWT_SECRET:?define_jwt_secret}
       LOG_LEVEL: ${LOG_LEVEL:-info}
     volumes:
@@ -127,18 +293,45 @@ services:
     deploy:
       replicas: 2
       placement:
-        constraints: [node.role == manager]
+        preferences:
+          - spread: node.id
       restart_policy:
         condition: on-failure
         delay: 5s
+        max_attempts: 5
+        window: 120s
+      update_config:
+        parallelism: 1
+        delay: 10s
+        failure_action: rollback
+        monitor: 15s
+        order: start-first
+      rollback_config:
+        parallelism: 1
+        delay: 5s
+        failure_action: pause
+        monitor: 15s
+        order: stop-first
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 256M
+        reservations:
+          cpus: "0.10"
+          memory: 64M
 
   reviews-db:
     image: mongo:7
+    entrypoint: ["/bin/bash", "/scripts/start-mongo-repl.sh"]
     environment:
       MONGO_INITDB_DATABASE: ${REVIEWS_DB_NAME:-ta_no_tacho_reviews}
       MONGO_INITDB_ROOT_USERNAME: ${REVIEWS_DB_USER:-tacho_reviews}
       MONGO_INITDB_ROOT_PASSWORD: ${REVIEWS_DB_PASSWORD:?define_reviews_db_password}
+      MONGO_REPLICA_SET: rsReviews
+      MONGO_REPLICA_KEY: ${MONGO_REPLICA_KEY:-}
+      MONGO_KEY_SEED: ${REVIEWS_DB_PASSWORD:?define_reviews_db_password}
     volumes:
+      - ./scripts/start-mongo-repl.sh:/scripts/start-mongo-repl.sh:ro
       - reviews-mongo-data:/data/db
     healthcheck:
       test: ["CMD", "mongosh", "--norc", "--quiet", "--eval", "quit(db.runCommand({ ping: 1 }).ok ? 0 : 1)"]
@@ -152,6 +345,94 @@ services:
         constraints: [node.role == manager]
       restart_policy:
         condition: on-failure
+      resources:
+        limits:
+          cpus: "0.75"
+          memory: 512M
+        reservations:
+          cpus: "0.10"
+          memory: 128M
+
+  reviews-db-2:
+    image: mongo:7
+    entrypoint: ["/bin/bash", "/scripts/start-mongo-repl.sh"]
+    environment:
+      MONGO_REPLICA_SET: rsReviews
+      MONGO_REPLICA_KEY: ${MONGO_REPLICA_KEY:-}
+      MONGO_KEY_SEED: ${REVIEWS_DB_PASSWORD:?define_reviews_db_password}
+    volumes:
+      - ./scripts/start-mongo-repl.sh:/scripts/start-mongo-repl.sh:ro
+      - reviews-mongo-replica2-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--norc", "--quiet", "--eval", "quit(db.runCommand({ ping: 1 }).ok ? 0 : 1)"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+    deploy:
+      replicas: 1
+      placement:
+        preferences:
+          - spread: node.id
+      restart_policy:
+        condition: on-failure
+      resources:
+        limits:
+          cpus: "0.75"
+          memory: 512M
+        reservations:
+          cpus: "0.10"
+          memory: 128M
+
+  reviews-db-3:
+    image: mongo:7
+    entrypoint: ["/bin/bash", "/scripts/start-mongo-repl.sh"]
+    environment:
+      MONGO_REPLICA_SET: rsReviews
+      MONGO_REPLICA_KEY: ${MONGO_REPLICA_KEY:-}
+      MONGO_KEY_SEED: ${REVIEWS_DB_PASSWORD:?define_reviews_db_password}
+    volumes:
+      - ./scripts/start-mongo-repl.sh:/scripts/start-mongo-repl.sh:ro
+      - reviews-mongo-replica3-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--norc", "--quiet", "--eval", "quit(db.runCommand({ ping: 1 }).ok ? 0 : 1)"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+    deploy:
+      replicas: 1
+      placement:
+        preferences:
+          - spread: node.id
+      restart_policy:
+        condition: on-failure
+      resources:
+        limits:
+          cpus: "0.75"
+          memory: 512M
+        reservations:
+          cpus: "0.10"
+          memory: 128M
+
+  reviews-rs-init:
+    image: mongo:7
+    entrypoint: ["/bin/bash", "/scripts/init-mongo-rs.sh"]
+    environment:
+      MONGO_PRIMARY_HOST: reviews-db
+      MONGO_REPLICA_2_HOST: reviews-db-2
+      MONGO_REPLICA_3_HOST: reviews-db-3
+      MONGO_REPLICA_SET: rsReviews
+      MONGO_ROOT_USER: ${REVIEWS_DB_USER:-tacho_reviews}
+      MONGO_ROOT_PASSWORD: ${REVIEWS_DB_PASSWORD:?define_reviews_db_password}
+    volumes:
+      - ./scripts/init-mongo-rs.sh:/scripts/init-mongo-rs.sh:ro
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.role == manager]
+      restart_policy:
+        condition: on-failure
 
   reviews-service:
     image: ta-no-tacho/reviews-service:1
@@ -159,6 +440,9 @@ services:
       PORT: "3003"
       DB_HOST: reviews-db
       DB_PORT: "27017"
+      DB_HOSTS: reviews-db:27017,reviews-db-2:27017,reviews-db-3:27017
+      DB_REPLICA_SET: rsReviews
+      DB_READ_PREFERENCE: primaryPreferred
       DB_NAME: ${REVIEWS_DB_NAME:-ta_no_tacho_reviews}
       DB_USER: ${REVIEWS_DB_USER:-tacho_reviews}
       DB_PASSWORD: ${REVIEWS_DB_PASSWORD:?define_reviews_db_password}
@@ -175,10 +459,32 @@ services:
     deploy:
       replicas: 2
       placement:
-        constraints: [node.role == manager]
+        preferences:
+          - spread: node.id
       restart_policy:
         condition: on-failure
         delay: 5s
+        max_attempts: 5
+        window: 120s
+      update_config:
+        parallelism: 1
+        delay: 10s
+        failure_action: rollback
+        monitor: 15s
+        order: start-first
+      rollback_config:
+        parallelism: 1
+        delay: 5s
+        failure_action: pause
+        monitor: 15s
+        order: stop-first
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 256M
+        reservations:
+          cpus: "0.10"
+          memory: 64M
 
   meal-plans-db:
     image: mysql:8.4
@@ -187,7 +493,13 @@ services:
       MYSQL_USER: ${MEAL_PLANS_DB_USER:-tacho_meal_plans}
       MYSQL_PASSWORD: ${MEAL_PLANS_DB_PASSWORD:?define_meal_plans_db_password}
       MYSQL_ROOT_PASSWORD: ${MEAL_PLANS_DB_ROOT_PASSWORD:?define_meal_plans_db_root_password}
-    command: ["--require_secure_transport=ON"]
+    command:
+      - "--server-id=1"
+      - "--log-bin=mysql-bin"
+      - "--gtid-mode=ON"
+      - "--enforce-gtid-consistency=ON"
+      - "--binlog-expire-logs-seconds=604800"
+      - "--require_secure_transport=ON"
     volumes:
       - meal-plans-db-data:/var/lib/mysql
     healthcheck:
@@ -196,6 +508,71 @@ services:
       timeout: 5s
       retries: 20
       start_period: 30s
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.role == manager]
+      restart_policy:
+        condition: on-failure
+      resources:
+        limits:
+          cpus: "1.00"
+          memory: 768M
+        reservations:
+          cpus: "0.15"
+          memory: 256M
+
+  meal-plans-db-replica:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: ${MEAL_PLANS_DB_NAME:-ta_no_tacho_meal_plans}
+      MYSQL_USER: ${MEAL_PLANS_DB_USER:-tacho_meal_plans}
+      MYSQL_PASSWORD: ${MEAL_PLANS_DB_PASSWORD:?define_meal_plans_db_password}
+      MYSQL_ROOT_PASSWORD: ${MEAL_PLANS_DB_ROOT_PASSWORD:?define_meal_plans_db_root_password}
+    command:
+      - "--server-id=2"
+      - "--log-bin=mysql-bin"
+      - "--relay-log=mysql-relay-bin"
+      - "--gtid-mode=ON"
+      - "--enforce-gtid-consistency=ON"
+      - "--binlog-expire-logs-seconds=604800"
+      - "--require_secure_transport=ON"
+    volumes:
+      - meal-plans-db-replica-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    deploy:
+      replicas: 1
+      placement:
+        preferences:
+          - spread: node.id
+      restart_policy:
+        condition: on-failure
+      resources:
+        limits:
+          cpus: "1.00"
+          memory: 768M
+        reservations:
+          cpus: "0.15"
+          memory: 256M
+
+  meal-plans-db-repl-init:
+    image: mysql:8.4
+    entrypoint: ["/bin/bash", "/scripts/init-mysql-replication.sh"]
+    environment:
+      PRIMARY_HOST: meal-plans-db
+      REPLICA_HOST: meal-plans-db-replica
+      APP_DB: ${MEAL_PLANS_DB_NAME:-ta_no_tacho_meal_plans}
+      MYSQL_ROOT_PASSWORD: ${MEAL_PLANS_DB_ROOT_PASSWORD:?define_meal_plans_db_root_password}
+      REPL_USER: repl_user
+      MYSQL_REPL_PASSWORD: ${MYSQL_REPL_PASSWORD:-}
+      FALLBACK_REPL_SEED: ${MEAL_PLANS_DB_PASSWORD:?define_meal_plans_db_password}
+    volumes:
+      - ./scripts/init-mysql-replication.sh:/scripts/init-mysql-replication.sh:ro
     deploy:
       replicas: 1
       placement:
@@ -227,6 +604,7 @@ services:
       DB_USER: ${MEAL_PLANS_DB_USER:-tacho_meal_plans}
       DB_PASSWORD: ${MEAL_PLANS_DB_PASSWORD:?define_meal_plans_db_password}
       DB_SSL_CA: /run/certs/ca.pem
+      DB_SSL_REQUIRED: "true"
       JWT_SECRET: ${JWT_SECRET:?define_jwt_secret}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       RECIPES_SERVICE_URL: http://recipes-service:3002
@@ -241,10 +619,32 @@ services:
     deploy:
       replicas: 2
       placement:
-        constraints: [node.role == manager]
+        preferences:
+          - spread: node.id
       restart_policy:
         condition: on-failure
         delay: 5s
+        max_attempts: 5
+        window: 120s
+      update_config:
+        parallelism: 1
+        delay: 10s
+        failure_action: rollback
+        monitor: 15s
+        order: start-first
+      rollback_config:
+        parallelism: 1
+        delay: 5s
+        failure_action: pause
+        monitor: 15s
+        order: stop-first
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 256M
+        reservations:
+          cpus: "0.10"
+          memory: 64M
 
   gateway:
     image: ta-no-tacho/gateway:1
@@ -258,10 +658,36 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+      start_period: 10s
     deploy:
       replicas: 2
+      placement:
+        preferences:
+          - spread: node.id
       restart_policy:
         condition: on-failure
+        delay: 5s
+        max_attempts: 5
+        window: 120s
+      update_config:
+        parallelism: 1
+        delay: 10s
+        failure_action: rollback
+        monitor: 15s
+        order: start-first
+      rollback_config:
+        parallelism: 1
+        delay: 5s
+        failure_action: pause
+        monitor: 15s
+        order: stop-first
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 128M
+        reservations:
+          cpus: "0.05"
+          memory: 32M
 
   loki:
     image: grafana/loki:3.0.0
@@ -275,6 +701,10 @@ services:
         constraints: [node.role == manager]
       restart_policy:
         condition: on-failure
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 256M
 
   promtail:
     image: grafana/promtail:3.0.0
@@ -286,6 +716,10 @@ services:
       mode: global
       restart_policy:
         condition: on-failure
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 128M
 
   grafana:
     image: grafana/grafana:11.2.0
@@ -315,14 +749,23 @@ services:
         constraints: [node.role == manager]
       restart_policy:
         condition: on-failure
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 256M
 
 volumes:
   users-db-data:
+  users-db-replica-data:
   users-ca-data:
   recipes-db-data:
+  recipes-db-replica-data:
   recipes-ca-data:
   reviews-mongo-data:
+  reviews-mongo-replica2-data:
+  reviews-mongo-replica3-data:
   meal-plans-db-data:
+  meal-plans-db-replica-data:
   meal-plans-ca-data:
   loki-data:
   grafana-data:
