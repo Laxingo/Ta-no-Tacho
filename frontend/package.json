@@ -10,6 +10,8 @@
     "test": "node --test"
   },
   "dependencies": {
+    "@fontsource/fraunces": "^6.0.2",
+    "@fontsource/inter": "^6.0.1",
     "vue": "^3.5.13"
   },
   "devDependencies": {

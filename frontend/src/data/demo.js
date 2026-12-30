@@ -110,7 +110,7 @@ export const demoRecipes = [
         "Ovos escalfados em molho de tomate, com ervas frescas.",
         30,
         2,
-        ["Pratos principais"],
+        ["Pratos principais", "Um só tacho"],
         ["vegetariano"],
         [
             ["Ovos", 4, "un"],

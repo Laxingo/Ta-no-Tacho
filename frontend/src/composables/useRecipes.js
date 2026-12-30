@@ -14,7 +14,7 @@ export function useRecipes({
     saving,
     openDialog,
     navigate,
-    toast
+    toast,
 }) {
     const catalog = ref([]);
     const mode = ref("loading");
@@ -27,10 +27,10 @@ export function useRecipes({
         restriction = ref("");
     const categories = computed(() => [
         "Todas",
-        ...new Set(catalog.value.flatMap((r) => r.categories || []))
+        ...new Set(catalog.value.flatMap((r) => r.categories || [])),
     ]);
     const restrictions = computed(() => [
-        ...new Set(catalog.value.flatMap((r) => r.restrictions || []))
+        ...new Set(catalog.value.flatMap((r) => r.restrictions || [])),
     ]);
     const filtered = computed(() => {
         const term = normalize(search.value);
@@ -87,7 +87,7 @@ export function useRecipes({
     function canEdit(recipe) {
         return mode.value === "demo"
             ? recipe.authorId === "demo"
-            : user.value && Number(user.value.id) === Number(recipe.authorId);
+            : !!user.value && Number(user.value.id) === Number(recipe.authorId);
     }
     function blankRecipe() {
         return {
@@ -99,7 +99,7 @@ export function useRecipes({
             prepTime: 30,
             servings: 2,
             categories: "",
-            restrictions: ""
+            restrictions: "",
         };
     }
     const form = reactive(blankRecipe()),
@@ -140,9 +140,9 @@ export function useRecipes({
                       prepTime: recipe.prepTime,
                       servings: recipe.servings,
                       categories: recipe.categories.join(", "),
-                      restrictions: recipe.restrictions.join(", ")
+                      restrictions: recipe.restrictions.join(", "),
                   }
-                : blankRecipe()
+                : blankRecipe(),
         );
         openDialog("editor");
     }
@@ -159,7 +159,7 @@ export function useRecipes({
                 ingredients: form.ingredients.map((i) => ({
                     name: i.name.trim(),
                     quantity: Number(i.quantity),
-                    unit: i.unit.trim()
+                    unit: i.unit.trim(),
                 })),
                 steps: form.steps
                     .split("\n")
@@ -168,14 +168,14 @@ export function useRecipes({
                 prepTime: Number(form.prepTime),
                 servings: Number(form.servings),
                 categories: splitTags(form.categories),
-                restrictions: splitTags(form.restrictions)
+                restrictions: splitTags(form.restrictions),
             };
             if (!body.steps.length) throw Error("Adiciona pelo menos um passo de preparação.");
             if (mode.value === "demo") {
                 const recipe = {
                     ...body,
                     id: editing.value || "demo-" + crypto.randomUUID(),
-                    authorId: "demo"
+                    authorId: "demo",
                 };
                 const next = editing.value
                     ? examples.value.map((r) => (r.id === editing.value ? recipe : r))
@@ -185,7 +185,7 @@ export function useRecipes({
                 const result = await api.saveRecipe(
                     body,
                     authentication.value.token,
-                    editing.value
+                    editing.value,
                 );
                 catalog.value = editing.value
                     ? catalog.value.map((r) => (r.id === result.id ? result : r))
@@ -193,7 +193,7 @@ export function useRecipes({
             }
             dialog.value = null;
             resetFilters();
-            navigate("recipes");
+            navigate("explore");
             toast(editing.value ? "Receita atualizada." : "Receita adicionada.");
         } catch (e) {
             error.value = e.message;
@@ -244,6 +244,6 @@ export function useRecipes({
         openEditor,
         selectPhoto,
         submitRecipe,
-        removeRecipe
+        removeRecipe,
     };
 }

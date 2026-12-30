@@ -1,40 +1,59 @@
-# Tá no Tacho — Frontend
-Vue 3 + Vite. Interface responsiva em português de Portugal.
+# Tá no tacho — Frontend
 
-## Iniciar
+Interface móvel em Vue 3 + Vite, em português de Portugal, adaptada ao protótipo do Figma: creme, verde-escuro, verde-sálvia, tipografia Fraunces/Inter e ícones originais exportados do Figma. A aplicação utiliza as fotografias de receitas já existentes no repositório, e apresenta as fotografias associadas às receitas reais quando disponíveis.
+
+## Executar no VS Code (Windows)
+
+Para testar a stack completa, na raiz do repositório:
 ```powershell
-npm install
+powershell -ExecutionPolicy Bypass -File .\scripts\start-swarm.ps1
+docker stack services tacho
+```
+Abre http://localhost:8080. O gateway serve o frontend e encaminha os pedidos das quatro APIs. O script já existente prepara as imagens e as variáveis de ambiente; não alteres nem publiques os ficheiros .env.
+
+Para desenvolver o frontend com atualização automática:
+```powershell
+cd frontend
+npm ci
 npm run dev
 ```
-Abrir http://127.0.0.1:5173.
+Abre http://127.0.0.1:5173. Mantém o Docker ligado; o proxy do Vite aponta para o gateway na porta 8080. Para testar com serviços individuais, usa as variáveis comentadas em `.env.example`.
 
-O proxy local liga as rotas do users-service (porta 3001) e recipes-service (3002). Os endereços podem ser definidos numa cópia de .env.example. As chamadas de produção devem ser encaminhadas pelo API Gateway; o proxy Vite é apenas para desenvolvimento.
+Em telemóvel conectado à mesma rede Wi-Fi privada que o PC, podes aceder pelo endereço IPv4 deste PC na porta 8080, se a firewall e a rede permitirem. Não exponhas o gateway publicamente. A interface é móvel e executada no navegador; não é ainda um APK/IPA nativo.
 
-Se o catálogo não estiver acessível, a interface sinaliza explicitamente o modo demonstração e disponibiliza exemplos editáveis guardados localmente. Login/registo e perfil utilizam exclusivamente a API real de utilizadores. O plano semanal e a lista de compras são um rascunho funcional local, até existir o mealplan-service. As avaliações estão identificadas como ainda por integrar; não há classificações inventadas.
+## Funcionalidades
+
+- Início, Explorar, Publicar, Guardados e Perfil; autenticação, perfil e definições.
+- Pesquisa por ingredientes, categoria, restrição e tempo; receitas de um só tacho quando identificadas pela categoria.
+- Detalhe, ajuste de porções, lista de ingredientes, preparação passo a passo e temporizador manual.
+- Publicação e edição de receitas, incluindo escolha de fotografia; rascunho local.
+- Avaliações e comentários: GET, POST, PUT, DELETE no reviews-service.
+- Planos de refeições: GET, POST, PUT, DELETE e gestão dos itens, com lista de compras calculada pelo meal-plans-service.
+- Guardados, gostos, coleções e marcas de compra: armazenamento local separado por conta e modo. Não sincronizam entre dispositivos.
+- A recuperação de palavra-passe, seguir pessoas, notificações, momentos e receitas privadas na base de dados dependem de novas rotas no backend. Não estão implementadas como operações remotas. Filtros de custo, dificuldade e utensílio dedicado também dependem de campos que ainda não existem no modelo.
+- No modo demonstração, o catálogo apresenta exemplos locais editáveis. Não é possível publicar avaliações ou planear receitas de demonstração na base de dados real.
+
+## Organização
+
+- `App.vue`: navegação móvel e páginas.
+- `components/`: navegação, cartões, detalhe, editor, avaliações e planos.
+- `composables/useRecipes.js`: catálogo, filtros e CRUD de receitas.
+- `composables/useAccount.js`: registo, sessão e perfil.
+- `composables/useLibrary.js`: gostos, guardados, coleções e rascunhos locais.
+- `lib/api.js`: pedidos HTTP ao gateway.
+- `lib/recipeFilters.js`: filtros por ingredientes e categoria.
+- `lib/planner.js`: formatação, datas e funções de quantidades.
+- `assets/figma/`: ícones exportados a partir do protótipo.
+- `assets/receitas/`: fotografias existentes.
+
+## Testes
 
 ```powershell
 npm test
 npm run build
 ```
-
-As fotografias de exemplo ficam em src/assets/receitas. Consulta o README dessa pasta para os nomes dos ficheiros.
+Os testes validam os caminhos e métodos HTTP das novas integrações, os filtros e os cálculos de quantidades. O teste com o Docker e MySQL reais deve ser executado por todos os elementos após incorporar estas alterações, em conjunto com a coleção Postman que já existe.
 
 ## Fotografias
-Abre uma receita e escolhe Editar; podes selecionar um ficheiro JPG, PNG, WebP ou GIF (até 10 MB) ou indicar um URL HTTP/HTTPS. O ficheiro é convertido num JPEG comprimido antes de guardar. Sem fotografia personalizada, usa a imagem de exemplo do projeto, se existir. No modo demonstração, a fotografia fica no armazenamento local; com a API ligada, fica guardada na base de dados de receitas. Se o armazenamento local estiver cheio, usa um link ou elimina fotografias antigas. No ambiente real, apenas o autor pode editar.
-## Organização do código
 
-- `App.vue`: navegação e páginas de receitas, planeamento e compras.
-- `components/`: cartões, ficha de receita, formulário e imagens.
-- `composables/useRecipes.js`: pesquisa, filtros e operações sobre receitas.
-- `composables/useAccount.js`: sessão, registo e perfil.
-- `composables/useWeeklyPlan.js`: estado do plano e seleção de ingredientes comprados.
-- `lib/api.js`: pedidos HTTP aos serviços.
-- `lib/planner.js`: datas, conversão de unidades e cálculo das quantidades.
-
-## Como funciona
-
-O componente chama a função do composable, que usa a API quando o serviço está disponível. O serviço de receitas recebe o pedido na rota, valida os dados e verifica o autor nas alterações e eliminações. O modelo Sequelize trata da persistência no MySQL. A API REST permite criar e editar receitas; o GraphQL permite consultar as receitas e aplicar filtros.
-
-Exemplo de lista de compras: uma receita para 2 pessoas usa 250 g de grão. Ao escolher 4 porções, são necessários 500 g. Se outra receita usar 0,5 kg de grão, a lista apresenta 1 kg no total.
-
-O modo demonstração serve para testar a interface sem ligar o backend. Os exemplos e as alterações locais não representam dados reais partilhados. O plano e as compras também aguardam integração com o serviço de planeamento. Não se deve apresentar estas funcionalidades como sincronizadas entre dispositivos enquanto essa integração não estiver concluída.
+Abre uma receita e escolhe Editar; podes selecionar um ficheiro JPG, PNG, WebP ou GIF (até 10 MB) ou indicar um URL HTTP/HTTPS. O ficheiro é convertido num JPEG comprimido antes de guardar. Sem fotografia personalizada, usa a imagem de exemplo do projeto, se existir. No ambiente real, apenas o autor tem autorização para editar a receita.

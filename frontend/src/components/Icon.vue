@@ -1,6 +1,12 @@
 <script setup>
 defineProps({ name: String, size: { type: Number, default: 20 } });
 const paths = {
+    bookmark: "M6 4h12v17l-6-4-6 4Z",
+    heart: "M20.8 8.6c0 4.4-8.8 10.4-8.8 10.4S3.2 13 3.2 8.6a4.6 4.6 0 0 1 8.8-2 4.6 4.6 0 0 1 8.8 2Z",
+    share: "M12 16V3m-5 5 5-5 5 5M5 13v7h14v-7",
+    filter: "M3 6h18M6 12h12m-9 6h6",
+    minus: "M5 12h14",
+    star: "m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2-5.5-2.9-5.5 2.9 1-6.2L3 9.6l6.2-.9Z",
     pot: "M4 10h16v7a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-7ZM2 12h2m16 0h2M3 7h18M10 7V5a2 2 0 0 1 4 0v2",
     search: "M21 21l-5-5m2-5a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z",
     plus: "M12 5v14M5 12h14",
@@ -19,7 +25,7 @@ const paths = {
     trash: "M3 6h18M9 6V3h6v3m4 0-1 15H6L5 6m5 4v7m4-7v7",
     menu: "M4 6h16M4 12h16M4 18h16",
     refresh: "M20 11a8 8 0 1 0-2 6m2-12v6h-6",
-    book: "M12 6a7 7 0 0 0-9-2v15a7 7 0 0 1 9 2 7 7 0 0 1 9-2V4a7 7 0 0 0-9 2Zm0 0v15"
+    book: "M12 6a7 7 0 0 0-9-2v15a7 7 0 0 1 9 2 7 7 0 0 1 9-2V4a7 7 0 0 0-9 2Zm0 0v15",
 };
 </script>
 <template>
