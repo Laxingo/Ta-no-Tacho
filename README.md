@@ -4,23 +4,24 @@ Aplicação de receitas, avaliações, planeamento semanal e lista de compras, d
 
 ## Arrancar com Docker Swarm
 
-1. Abrir Docker Desktop e esperar que o motor Linux esteja ativo. Abrir PowerShell na raiz deste repositorio.
-2. Executar:
+No Windows, abre o terminal na raiz do repositorio e executa apenas:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\start-swarm.ps1
+.\start.cmd
 ```
 
-O script gera um ficheiro .env local com credenciais aleatórias caso não exista, valida a stack, constroi cinco imagens (quatro APIs e gateway com frontend), inicializa Swarm se estiver inativo e publica a stack tacho. Nunca fazer commit de .env. Se o Swarm exigir um endereço, repetir o comando com -AdvertiseAddr, indicando o endereço do próprio no Docker.
+O comando abre o Docker Desktop se estiver fechado, espera pelo motor, cria o .env local caso nao exista, constroi as imagens, inicializa o Swarm, publica a stack e aguarda o frontend e as quatro APIs responderem.
 
-3. Aguardar os servicos estarem operacionais:
+Quando aparecer a mensagem de sucesso, abre http://localhost:8080. Os volumes persistentes e as credenciais existentes sao preservados. Nunca fazer commit de .env. Para a stack completa num unico no, recomenda-se disponibilizar 6 GiB de RAM ao Docker (o minimo verificado pelo script e 3 GiB).
+
+Se o Swarm exigir um endereco, usa `.\start.cmd -AdvertiseAddr <IP>`. Para verificar o estado dos servicos:
 
 ```powershell
 docker stack services tacho
 docker stack ps tacho
 ```
 
-Abrir http://localhost:8080. O gateway e o único ponto de entrada publicado. As quatro APIs e as quatro bases de dados (três MySQL e uma MongoDB para avaliações) comunicam pela rede interna do Swarm. Os contentores auxiliares -ca copiam apenas os certificados CA públicos gerados pelo MySQL para volumes dedicados e terminam; 0/1 réplicas nesses auxiliares depois de concluirem é normal. As APIs reiniciam automaticamente se a base ou o certificado ainda não estiver pronto.
+O gateway serve a interface compilada e encaminha os pedidos das quatro APIs e das respetivas bases de dados. Os auxiliares de inicializacao podem apresentar 0/1 replicas depois de terminarem.
 
 ## Enderecos das APIs
 

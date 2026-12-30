@@ -6,8 +6,7 @@ Interface móvel em Vue 3 + Vite, em português de Portugal, adaptada ao protót
 
 Para testar a stack completa, na raiz do repositório:
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\start-swarm.ps1
-docker stack services tacho
+.\start.cmd
 ```
 Abre http://localhost:8080. O gateway serve o frontend e encaminha os pedidos das quatro APIs. O script já existente prepara as imagens e as variáveis de ambiente; não alteres nem publiques os ficheiros .env.
 
