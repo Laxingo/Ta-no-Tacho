@@ -44,6 +44,7 @@ services:
       MYSQL_USER: ${USERS_DB_USER:-tacho_users}
       MYSQL_PASSWORD: ${USERS_DB_PASSWORD:?define_users_db_password}
       MYSQL_ROOT_PASSWORD: ${USERS_DB_ROOT_PASSWORD:?define_users_db_root_password}
+      MYSQL_ROOT_HOST: "%"
     command:
       - "--server-id=2"
       - "--log-bin=mysql-bin"
@@ -53,7 +54,7 @@ services:
       - "--binlog-expire-logs-seconds=604800"
       - "--require_secure_transport=ON"
     volumes:
-      - users-db-replica-data:/var/lib/mysql
+      - users-db-replica-data-v2:/var/lib/mysql
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
       interval: 5s
@@ -204,6 +205,7 @@ services:
       MYSQL_USER: ${RECIPES_DB_USER:-tacho_recipes}
       MYSQL_PASSWORD: ${RECIPES_DB_PASSWORD:?define_recipes_db_password}
       MYSQL_ROOT_PASSWORD: ${RECIPES_DB_ROOT_PASSWORD:?define_recipes_db_root_password}
+      MYSQL_ROOT_HOST: "%"
     command:
       - "--server-id=2"
       - "--log-bin=mysql-bin"
@@ -213,7 +215,7 @@ services:
       - "--binlog-expire-logs-seconds=604800"
       - "--require_secure_transport=ON"
     volumes:
-      - recipes-db-replica-data:/var/lib/mysql
+      - recipes-db-replica-data-v2:/var/lib/mysql
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
       interval: 5s
@@ -529,6 +531,7 @@ services:
       MYSQL_USER: ${MEAL_PLANS_DB_USER:-tacho_meal_plans}
       MYSQL_PASSWORD: ${MEAL_PLANS_DB_PASSWORD:?define_meal_plans_db_password}
       MYSQL_ROOT_PASSWORD: ${MEAL_PLANS_DB_ROOT_PASSWORD:?define_meal_plans_db_root_password}
+      MYSQL_ROOT_HOST: "%"
     command:
       - "--server-id=2"
       - "--log-bin=mysql-bin"
@@ -538,7 +541,7 @@ services:
       - "--binlog-expire-logs-seconds=604800"
       - "--require_secure_transport=ON"
     volumes:
-      - meal-plans-db-replica-data:/var/lib/mysql
+      - meal-plans-db-replica-data-v2:/var/lib/mysql
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
       interval: 5s
@@ -756,16 +759,16 @@ services:
 
 volumes:
   users-db-data:
-  users-db-replica-data:
+  users-db-replica-data-v2:
   users-ca-data:
   recipes-db-data:
-  recipes-db-replica-data:
+  recipes-db-replica-data-v2:
   recipes-ca-data:
   reviews-mongo-data:
   reviews-mongo-replica2-data:
   reviews-mongo-replica3-data:
   meal-plans-db-data:
-  meal-plans-db-replica-data:
+  meal-plans-db-replica-data-v2:
   meal-plans-ca-data:
   loki-data:
   grafana-data:
